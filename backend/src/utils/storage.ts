@@ -10,6 +10,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { Request } from 'express';
+import { S3Client, PutObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -62,8 +63,54 @@ export const localStorageAdapter: StorageAdapter = {
   },
 };
 
-/** The active storage adapter — swap this import to switch backends */
-export const storage: StorageAdapter = localStorageAdapter;
+// ─── S3 / Cloudflare R2 Adapter ───────────────────────────────────────────────
+
+function createS3Client(): S3Client {
+  return new S3Client({
+    region: process.env.S3_REGION || 'auto',
+    ...(process.env.S3_ENDPOINT ? { endpoint: process.env.S3_ENDPOINT } : {}),
+    credentials: {
+      accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
+      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+    },
+  });
+}
+
+export const s3StorageAdapter: StorageAdapter = {
+  async save(filename: string, buffer: Buffer, mimeType: string): Promise<string> {
+    const bucket = process.env.S3_BUCKET;
+    if (!bucket) throw new Error('S3_BUCKET is not configured.');
+    const client = createS3Client();
+    await client.send(
+      new PutObjectCommand({
+        Bucket: bucket,
+        Key: filename,
+        Body: buffer,
+        ContentType: mimeType,
+      })
+    );
+    return this.publicUrl(filename);
+  },
+
+  async delete(filename: string): Promise<void> {
+    const bucket = process.env.S3_BUCKET;
+    if (!bucket) return;
+    const client = createS3Client();
+    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: filename })).catch(() => {});
+  },
+
+  publicUrl(filename: string): string {
+    const base = (process.env.S3_PUBLIC_BASE_URL || '').replace(/\/+$/, '');
+    if (base) return `${base}/${filename}`;
+    const bucket = process.env.S3_BUCKET || '';
+    const region = process.env.S3_REGION || 'us-east-1';
+    return `https://${bucket}.s3.${region}.amazonaws.com/${filename}`;
+  },
+};
+
+/** The active storage adapter — controlled via STORAGE_DRIVER=local|s3 */
+export const storage: StorageAdapter =
+  process.env.STORAGE_DRIVER === 's3' ? s3StorageAdapter : localStorageAdapter;
 
 // ─── Multer Helper ────────────────────────────────────────────────────────────
 

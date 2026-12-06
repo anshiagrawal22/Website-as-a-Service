@@ -19,6 +19,10 @@ const DEFAULT_PLANS = [
     cta: 'Get Started Free',
     ctaHref: '/app',
     sortOrder: 1,
+    maxSites: 1,
+    maxProductsPerSite: 15,
+    allowCustomDomains: false,
+    allowOnlinePayments: false,
   },
   {
     name: 'Studio Pro',
@@ -39,6 +43,10 @@ const DEFAULT_PLANS = [
     cta: 'Start 14-Day Free Trial',
     ctaHref: '/app?plan=pro',
     sortOrder: 2,
+    maxSites: 100,
+    maxProductsPerSite: 10000,
+    allowCustomDomains: true,
+    allowOnlinePayments: true,
   },
   {
     name: 'Agency & Enterprise',
@@ -58,6 +66,10 @@ const DEFAULT_PLANS = [
     cta: 'Contact Sales',
     ctaHref: '/app?plan=enterprise',
     sortOrder: 3,
+    maxSites: 1000,
+    maxProductsPerSite: 100000,
+    allowCustomDomains: true,
+    allowOnlinePayments: true,
   },
 ];
 
@@ -88,6 +100,10 @@ export async function getPricingPlans(_req: Request, res: Response, next: NextFu
       cta: p.cta,
       ctaHref: p.ctaHref,
       sortOrder: p.sortOrder,
+      maxSites: p.maxSites,
+      maxProductsPerSite: p.maxProductsPerSite,
+      allowCustomDomains: p.allowCustomDomains,
+      allowOnlinePayments: p.allowOnlinePayments,
     }));
 
     res.status(200).json({

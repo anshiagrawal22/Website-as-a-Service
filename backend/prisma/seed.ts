@@ -17,6 +17,7 @@ async function main() {
   console.log('🌱 Seeding Verdant database with full multi-template catalogue...');
 
   // ─── Clean ────────────────────────────────────────────────────────────────
+  await prisma.passwordResetToken.deleteMany();
   await prisma.inquiry.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
@@ -38,7 +39,7 @@ async function main() {
       email: 'dimplelulla2004@gmail.com',
       passwordHash,
       role: 'admin',
-      plan: 'Studio Pro Plan',
+      plan: 'Studio Pro',
     },
   });
   console.log('👤 Admin user:', admin.email, '/ password: password123');
@@ -157,6 +158,10 @@ async function main() {
         cta: 'Get Started Free',
         ctaHref: '/app',
         sortOrder: 1,
+        maxSites: 1,
+        maxProductsPerSite: 15,
+        allowCustomDomains: false,
+        allowOnlinePayments: false,
       },
       {
         name: 'Studio Pro',
@@ -177,6 +182,10 @@ async function main() {
         cta: 'Start 14-Day Free Trial',
         ctaHref: '/app?plan=pro',
         sortOrder: 2,
+        maxSites: 100,
+        maxProductsPerSite: 10000,
+        allowCustomDomains: true,
+        allowOnlinePayments: true,
       },
       {
         name: 'Agency & Enterprise',
@@ -196,9 +205,17 @@ async function main() {
         cta: 'Contact Sales',
         ctaHref: '/app?plan=enterprise',
         sortOrder: 3,
+        maxSites: 1000,
+        maxProductsPerSite: 100000,
+        allowCustomDomains: true,
+        allowOnlinePayments: true,
       },
     ],
   });
+  const studioProPlan = await prisma.pricingPlan.findUnique({ where: { name: 'Studio Pro' } });
+  if (studioProPlan) {
+    await prisma.user.update({ where: { id: admin.id }, data: { planId: studioProPlan.id } });
+  }
   console.log('💎 Seeded platform pricing plans.');
 
   // ─── Demo Site 1: Aurelia Boutique (Fashion) ──────────────────────────────
@@ -230,6 +247,7 @@ async function main() {
       templateId: fashionTpl.id,
       name: 'Aurelia Boutique',
       slug: 'aurelia-boutique',
+      category: 'Fashion & Lifestyle',
       status: 'draft',
       draftConfig: JSON.stringify(aureliaConfig),
       publishedConfig: '{}',
@@ -358,6 +376,7 @@ async function main() {
       templateId: wineryTpl.id,
       name: 'Domaine Lefèvre',
       slug: 'domaine-winery',
+      category: 'Winery & Vineyard',
       status: 'published',
       publishedAt: new Date(),
       draftConfig: JSON.stringify(WINERY_CONFIG),
@@ -487,6 +506,7 @@ async function main() {
       templateId: bakeryTpl.id,
       name: 'Levain & Co.',
       slug: 'levain-sourdough',
+      category: 'Artisanal Bakery & Cafe',
       status: 'published',
       publishedAt: new Date(),
       draftConfig: JSON.stringify(BAKERY_CONFIG),
@@ -616,6 +636,7 @@ async function main() {
       templateId: interiorTpl.id,
       name: 'Forma Studio',
       slug: 'forma-studio',
+      category: 'Luxury Interior & Architecture',
       status: 'published',
       publishedAt: new Date(),
       draftConfig: JSON.stringify(INTERIOR_CONFIG),
@@ -691,6 +712,7 @@ async function main() {
       templateId: photographyTpl.id,
       name: 'Prism Photography',
       slug: 'prism-photo',
+      category: 'Fine Art & Editorial Photography',
       status: 'published',
       publishedAt: new Date(),
       draftConfig: JSON.stringify(PHOTOGRAPHY_CONFIG),

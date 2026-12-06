@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -15,15 +15,30 @@ model User {
   name         String
   passwordHash String
   role         String   @default("user") // "user" | "admin"
-  plan         String   @default("Studio Pro")
+  plan         String   @default("Starter")
+  planId       String?
+  pricingPlan  PricingPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
   avatarUrl    String?
   themePreference String @default("terracotta")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  sites    Site[]
-  domains  CustomDomain[]
-  assets   Asset[]
+  sites               Site[]
+  domains             CustomDomain[]
+  assets              Asset[]
+  passwordResetTokens PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }
 
 // ─── Templates ───────────────────────────────────────────────────────────────
@@ -54,6 +69,7 @@ model Site {
 
   name        String
   slug        String   @unique        // URL-safe slug, e.g. "aurelia-boutique"
+  category    String   @default("General")
   status      String   @default("draft") // "draft" | "published"
   publishedAt DateTime?
 
@@ -75,6 +91,9 @@ model Site {
   orders        Order[]
   coupons       Coupon[]
   inquiries     Inquiry[]
+
+  @@index([userId, status])
+  @@index([updatedAt])
 }
 
 // ─── Products ────────────────────────────────────────────────────────────────
@@ -99,6 +118,8 @@ model Product {
 
   orderItems    OrderItem[]
   cartItems     CartItem[]
+
+  @@index([siteId, status, sortOrder])
 }
 
 // ─── Site Version History ────────────────────────────────────────────────────
@@ -110,6 +131,8 @@ model SiteVersion {
   label          String   @default("") // e.g. "Auto-saved" or "Before template switch"
   configSnapshot String               // JSON: SiteConfig snapshot
   createdAt      DateTime @default(now())
+
+  @@index([siteId, createdAt])
 }
 
 // ─── Assets ──────────────────────────────────────────────────────────────────
@@ -127,6 +150,8 @@ model Asset {
   sizeBytes Int
 
   createdAt DateTime @default(now())
+
+  @@index([userId, siteId])
 }
 
 // ─── Custom Domains ───────────────────────────────────────────────────────────
@@ -137,12 +162,18 @@ model CustomDomain {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   siteId    String?
   site      Site?    @relation(fields: [siteId], references: [id], onDelete: SetNull)
-  domain    String   @unique
-  status    String   @default("dns_active")
-  dnsTarget String   @default("76.76.21.21")
-  sslStatus String   @default("active")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  domain            String    @unique
+  status            String    @default("pending_verification")
+  dnsTarget         String    @default("76.76.21.21")
+  sslStatus         String    @default("pending")
+  verificationToken String    @default("")
+  lastCheckedAt     DateTime?
+  verificationError String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([userId])
+  @@index([siteId])
 }
 
 // ─── E-Commerce ───────────────────────────────────────────────────────────────
@@ -252,6 +283,9 @@ model Order {
 
   createdAt        DateTime @default(now())
   updatedAt        DateTime @updatedAt
+
+  @@index([siteId, createdAt])
+  @@index([customerId])
 }
 
 model OrderItem {
@@ -295,6 +329,8 @@ model Inquiry {
   metadata  String?
   status    String   @default("new")
   createdAt DateTime @default(now())
+
+  @@index([siteId, createdAt])
 }
 
 model PricingPlan {
@@ -305,9 +341,14 @@ model PricingPlan {
   yearlyPrice  Float
   isPopular    Boolean  @default(false)
   features     String
-  cta          String
-  ctaHref      String
-  sortOrder    Int      @default(0)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  cta                 String
+  ctaHref             String
+  sortOrder           Int      @default(0)
+  maxSites            Int      @default(1)
+  maxProductsPerSite  Int      @default(15)
+  allowCustomDomains  Boolean  @default(false)
+  allowOnlinePayments Boolean  @default(false)
+  users               User[]
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
 }
