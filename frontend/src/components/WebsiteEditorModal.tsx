@@ -149,6 +149,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
   // Real products loaded from API
   const [products, setProducts] = useState<Product[]>([]);
   const [siteStatus, setSiteStatus] = useState<'draft' | 'published'>(project.status || 'draft');
+  const [publishedUrl, setPublishedUrl] = useState<string | undefined>(project.publishedUrl || project.url);
   const [urlSlug, setUrlSlug] = useState(project.urlSlug || project.id || 'aurelia-boutique');
   const [setupSteps, setSetupSteps] = useState(project.setupSteps || [
     { title: 'Brand styling & visual theme', completed: true },
@@ -428,6 +429,11 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
       // First save current draft config
       await api.saveSiteConfig(siteId, { ...siteConfig, setupSteps }, true, 'Before Publish');
       const updatedSite = await api.publishSite(siteId);
+      const deployedUrl = updatedSite.publishedUrl;
+      if (!deployedUrl) {
+        throw new Error('Deployment finished without returning a verified public URL.');
+      }
+      setPublishedUrl(deployedUrl);
       setSiteStatus('published');
 
       // Update parent project
@@ -436,7 +442,11 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
         status: 'published',
         progress: 100,
         lastEdited: 'Published just now',
-        url: api.getPublicSiteUrl(urlSlug),
+        url: deployedUrl,
+        publishedUrl: deployedUrl,
+        deploymentId: updatedSite.deploymentId,
+        deploymentStatus: updatedSite.deploymentStatus,
+        deployedAt: updatedSite.deployedAt,
       });
 
       setSaveToast(true);
@@ -493,7 +503,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
   const displayProducts = products.filter((p) => p.status === 'active');
   const previewProducts = displayProducts.length > 0 ? displayProducts : products;
 
-  const publicUrl = api.getPublicSiteUrl(urlSlug);
+  const publicUrl = publishedUrl || '';
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col bg-[#FFFFFF] antialiased">
@@ -538,7 +548,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
               </span>
             </div>
             <p className="text-[11px] text-[#646074]">
-              {urlSlug}.verdant.site · Setup: <span className="font-bold" style={{ color: primaryColor }}>{progressPercent}%</span>
+              {publishedUrl ? publishedUrl.replace(/^https?:\/\//, '') : `${urlSlug} (draft)`} · Setup: <span className="font-bold" style={{ color: primaryColor }}>{progressPercent}%</span>
             </p>
           </div>
         </div>
@@ -1243,7 +1253,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
               <div className="p-3.5 rounded-2xl border border-[#DCE0F5] bg-[#FAFBFD] space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-[#1E1C24]">Public Site URL</span>
-                  {siteStatus === 'published' && (
+                  {siteStatus === 'published' && publicUrl && (
                     <a
                       href={publicUrl}
                       target="_blank"
@@ -1256,15 +1266,17 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
                   )}
                 </div>
                 <div className="flex items-center justify-between p-2 rounded-xl bg-white border border-[#DCE0F5] text-xs font-mono text-[#646074]">
-                  <span className="truncate">{publicUrl}</span>
+                  <span className="truncate">{publicUrl || 'Not deployed yet'}</span>
                   <button
                     type="button"
+                    disabled={!publicUrl}
                     onClick={() => {
+                      if (!publicUrl) return;
                       navigator.clipboard.writeText(publicUrl);
                       setCopiedLink(true);
                       setTimeout(() => setCopiedLink(false), 2000);
                     }}
-                    className="p-1 text-[#646074] hover:text-[#1E1C24]"
+                    className="p-1 text-[#646074] hover:text-[#1E1C24] disabled:opacity-40"
                     title="Copy link"
                   >
                     {copiedLink ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
