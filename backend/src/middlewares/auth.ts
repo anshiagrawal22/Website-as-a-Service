@@ -14,6 +14,17 @@ export interface AuthRequest extends Request {
   user?: AuthenticatedUser;
 }
 
+function getJwtSecret(): string {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (!secret) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new AppError('JWT_SECRET must be set in production.', 500);
+    }
+    return 'verdant-studio-dev-secret-key';
+  }
+  return secret;
+}
+
 async function resolveUserFromAuthorization(authHeader: string): Promise<AuthenticatedUser> {
   if (!authHeader.startsWith('Bearer ')) {
     throw new AppError('Invalid authorization header.', 401);
@@ -23,10 +34,7 @@ async function resolveUserFromAuthorization(authHeader: string): Promise<Authent
 
   let decoded: AuthenticatedUser;
   try {
-    decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || 'verdant-studio-secret-key-2026-very-secure'
-    ) as AuthenticatedUser;
+    decoded = jwt.verify(token, getJwtSecret()) as AuthenticatedUser;
   } catch {
     throw new AppError('Invalid or expired authentication token.', 401);
   }

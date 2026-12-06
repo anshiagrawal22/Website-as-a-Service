@@ -23,6 +23,7 @@ function getNavFromPath(pathname: string): string {
 }
 
 export default function App() {
+  const [currentUser, setCurrentUser] = useState<{ id: string; name: string; email: string; plan?: string; themePreference?: string } | null>(null);
   const [projects, setProjects] = useState<WebsiteProject[]>([]);
   const [templates, setTemplates] = useState<WebsiteTemplate[]>([]);
   const [authRequired, setAuthRequired] = useState(!api.getToken());
@@ -68,8 +69,13 @@ export default function App() {
   // When the API reports an expired session, return to the sign-in screen
   useEffect(() => {
     const handleExpired = () => {
+      setCurrentUser(null);
       setEditingProject(null);
       setProjects([]);
+      setAuthPassword('');
+      setAuthName('');
+      setWorkspaceError('');
+      setAuthMode('login');
       setAuthRequired(true);
       setActiveNav('Home');
       setAuthError('Your session has expired. Please sign in again.');
@@ -86,12 +92,17 @@ export default function App() {
         const fetchedTemplates = await api.getTemplates();
         if (mounted) setTemplates(fetchedTemplates);
         if (!api.getToken()) {
-          if (mounted) setAuthRequired(true);
+          if (mounted) {
+            setCurrentUser(null);
+            setProjects([]);
+            setAuthRequired(true);
+          }
           return;
         }
         const user = await api.getMe();
         const fetchedProjects = await api.getProjects();
         if (mounted) {
+          setCurrentUser(user);
           setProjects(fetchedProjects);
           setAuthRequired(false);
           setAuthError('');
@@ -103,9 +114,13 @@ export default function App() {
           const message = err instanceof Error ? err.message : 'Unable to load your workspace.';
           if (status === 401) {
             api.setToken(null);
+            setCurrentUser(null);
+            setProjects([]);
             setAuthRequired(true);
             setAuthError(message);
           } else if (!api.getToken()) {
+            setCurrentUser(null);
+            setProjects([]);
             setAuthRequired(true);
             setAuthError(message);
           } else {
@@ -138,8 +153,13 @@ export default function App() {
         if (window.history.replaceState) window.history.replaceState(null, '', '/');
         return;
       }
-      if (authMode === 'register') await api.register(authName, authEmail, authPassword);
-      else await api.login(authEmail, authPassword);
+      const authRes = authMode === 'register'
+        ? await api.register(authName, authEmail, authPassword)
+        : await api.login(authEmail, authPassword);
+      setCurrentUser(authRes.user ?? null);
+      setAuthPassword('');
+      setAuthName('');
+      setWorkspaceError('');
       setAuthRequired(false);
       setAuthVersion((version) => version + 1);
     } catch (err) {
@@ -151,8 +171,16 @@ export default function App() {
 
   const handleSignOut = () => {
     api.setToken(null);
+    setCurrentUser(null);
     setEditingProject(null);
     setProjects([]);
+    setAuthPassword('');
+    setAuthName('');
+    setWorkspaceError('');
+    setAuthMode('login');
+    setActiveNav('Home');
+    setActiveTab('Drafts');
+    if (window.history.pushState) window.history.pushState(null, '', '/');
     setAuthRequired(true);
     setAuthError('');
   };
@@ -317,6 +345,7 @@ export default function App() {
         onOpenSettings={() => setIsSettingsOpen(true)}
         onOpenHelp={() => setIsHelpOpen(true)}
         onSignOut={handleSignOut}
+        currentUser={currentUser}
       />
 
       {/* Main Content Area */}
@@ -512,7 +541,12 @@ export default function App() {
       {/* Settings Modal */}
       <SettingsModal
         isOpen={isSettingsOpen}
-        onClose={() => setIsSettingsOpen(false)}
+        onClose={() => {
+          setIsSettingsOpen(false);
+          if (api.getToken()) {
+            api.getMe().then(setCurrentUser).catch(() => {});
+          }
+        }}
       />
 
       {/* Help Drawer */}

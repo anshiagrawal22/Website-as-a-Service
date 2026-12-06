@@ -2,12 +2,20 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Settings, HelpCircle, ChevronDown, User, Sparkles, ShieldCheck, LogOut } from 'lucide-react';
 import { api } from '../services/api.ts';
 
+interface HeaderUser {
+  id?: string;
+  name: string;
+  email: string;
+  plan?: string;
+}
+
 interface HeaderProps {
   activeNav: string;
   onSelectNav: (nav: string) => void;
   onOpenSettings: () => void;
   onOpenHelp: () => void;
   onSignOut: () => void;
+  currentUser?: HeaderUser | null;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -16,6 +24,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSettings,
   onOpenHelp,
   onSignOut,
+  currentUser,
 }) => {
   const [profileOpen, setProfileOpen] = useState(false);
   const [userName, setUserName] = useState('Account');
@@ -25,6 +34,21 @@ export const Header: React.FC<HeaderProps> = ({
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (currentUser !== undefined) {
+      if (currentUser) {
+        setUserFullName(currentUser.name);
+        setUserName(currentUser.name.split(' ')[0] || currentUser.name);
+        setUserEmail(currentUser.email);
+        setUserPlan(currentUser.plan || 'Starter');
+      } else {
+        setUserName('Sign In');
+        setUserFullName('');
+        setUserEmail('');
+        setUserPlan('Guest');
+      }
+      return;
+    }
+
     async function loadUser() {
       if (!api.getToken()) return;
       try {
@@ -42,7 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
       }
     }
     loadUser();
-  }, []);
+  }, [currentUser]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -124,6 +148,14 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Dimple ▾ User Dropdown */}
           <div className="relative" ref={profileRef}>
+            {currentUser === null ? (
+              <button
+                onClick={onSignOut}
+                className="flex items-center gap-2 rounded-xl border border-[#DCE0F5] bg-[#FFFFFF] px-3 py-1.5 text-sm font-semibold text-[#AF4418] transition-all hover:bg-[#FCEEE8] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#AF4418]"
+              >
+                <span>Sign In</span>
+              </button>
+            ) : (
             <button
               onClick={() => setProfileOpen(!profileOpen)}
               className="flex items-center gap-2 rounded-xl border border-[#DCE0F5] bg-[#FFFFFF] px-2.5 py-1.5 text-sm font-medium text-[#1E1C24] transition-all hover:bg-[#F2F3FB] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#AF4418]"
@@ -135,6 +167,7 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="font-medium">{userName}</span>
               <ChevronDown className={`h-3.5 w-3.5 text-[#646074] transition-transform duration-200 ${profileOpen ? 'rotate-180' : ''}`} />
             </button>
+            )}
 
             {/* Profile Dropdown Menu */}
             {profileOpen && (

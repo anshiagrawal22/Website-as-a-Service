@@ -18,6 +18,7 @@ dist-ssr/
 
 # Database & SQLite files
 *.db
+*.db.backup-*
 *.db-journal
 *.sqlite
 *.sqlite3

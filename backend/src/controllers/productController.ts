@@ -41,6 +41,17 @@ async function assertSiteOwner(siteIdOrSlug: string, userId: string) {
   return site;
 }
 
+async function findReadableSite(siteIdOrSlug: string, userId?: string) {
+  const site = await prisma.site.findFirst({
+    where: { OR: [{ id: siteIdOrSlug }, { slug: siteIdOrSlug }] },
+  });
+  const isOwner = Boolean(userId && site && site.userId === userId);
+  if (!site || (site.status !== 'published' && !isOwner)) {
+    throw new AppError('Site not found.', 404);
+  }
+  return { site, isOwner };
+}
+
 // ─── List products ────────────────────────────────────────────────────────────
 
 export async function getProducts(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
@@ -48,12 +59,7 @@ export async function getProducts(req: AuthRequest, res: Response, next: NextFun
     const { siteId } = req.params;
     const { category, status, search, page = '1', limit = '50' } = req.query as Record<string, string>;
 
-    const site = await prisma.site.findFirst({
-      where: { OR: [{ id: siteId }, { slug: siteId }] },
-    });
-    if (!site) throw new AppError('Site not found.', 404);
-
-    const isOwner = req.user && site.userId === req.user.id;
+    const { site, isOwner } = await findReadableSite(siteId, req.user?.id);
     const statusFilter = isOwner ? (status || undefined) : 'active';
 
     const where: any = { siteId: site.id, ...(statusFilter ? { status: statusFilter } : {}) };
@@ -86,12 +92,15 @@ export async function getProducts(req: AuthRequest, res: Response, next: NextFun
 export async function getProduct(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     const { siteId, productId } = req.params;
-    const site = await prisma.site.findFirst({
-      where: { OR: [{ id: siteId }, { slug: siteId }] },
-    });
-    if (!site) throw new AppError('Site not found.', 404);
+    const { site, isOwner } = await findReadableSite(siteId, req.user?.id);
 
-    const product = await prisma.product.findFirst({ where: { id: productId, siteId: site.id } });
+    const product = await prisma.product.findFirst({
+      where: {
+        id: productId,
+        siteId: site.id,
+        ...(!isOwner ? { status: 'active' } : {}),
+      },
+    });
     if (!product) throw new AppError('Product not found.', 404);
     res.json({ success: true, product: formatProduct(product) });
   } catch (err) { next(err); }
