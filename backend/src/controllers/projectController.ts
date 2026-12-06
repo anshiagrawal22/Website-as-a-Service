@@ -4,6 +4,8 @@ import { AuthRequest } from '../middlewares/auth.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import type { SiteConfig } from '../utils/siteConfig.js';
 import { FASHION_CONFIG } from '../utils/templateDefaults.js';
+import { renderStorefrontHtml } from '../utils/storefrontRenderer.js';
+import { deploySiteToVercel, getPublicBackendUrl } from '../services/deploymentService.js';
 
 function authenticatedUserId(req: AuthRequest): string {
   if (!req.user) throw new AppError('Authentication required.', 401);
@@ -20,6 +22,11 @@ function parseConfig(jsonStr: string): SiteConfig {
 
 function siteToProject(site: any) {
   const draft = parseConfig(site.draftConfig);
+  const published = site.publishedConfig && site.publishedConfig !== '{}'
+    ? parseConfig(site.publishedConfig)
+    : null;
+  const deployment = published?.deployment;
+  const isPublished = site.status === 'published';
   const preferences = (draft as any).businessPreferences || {};
   const businessDetails = (draft as any).businessDetails || {};
   const productsCount = site._count?.products ?? (site.products?.length || 0);
@@ -47,8 +54,12 @@ function siteToProject(site: any) {
     status: site.status as 'draft' | 'published',
     progress,
     lastEdited: 'Just now',
-    url: site.status === 'published' ? `http://localhost:5001/api/sites/public/${site.slug}` : undefined,
-    customDomain: `${site.slug}.verdant.site`,
+    url: isPublished ? (deployment?.url || undefined) : undefined,
+    publishedUrl: isPublished ? (deployment?.url || undefined) : undefined,
+    deploymentId: isPublished ? deployment?.deploymentId : undefined,
+    deploymentStatus: isPublished ? deployment?.status : undefined,
+    deployedAt: isPublished ? deployment?.deployedAt : undefined,
+    customDomain: undefined,
     urlSlug: site.slug,
     activeTemplate: site.templateId || 'boutique-chic',
     primaryColor: draft.theme?.primaryColor || '#AF4418',
@@ -334,8 +345,43 @@ export async function publishProject(req: AuthRequest, res: Response, next: Next
     const { id } = req.params;
     const site = await prisma.site.findFirst({
       where: { OR: [{ id }, { slug: id }], userId: authenticatedUserId(req) },
+      include: {
+        products: {
+          where: { status: 'active' },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        },
+      },
     });
     if (!site) throw new AppError(`Project '${id}' not found.`, 404);
+
+    const draftObj = parseConfig(site.draftConfig);
+    const prevPublishedObj = site.publishedConfig && site.publishedConfig !== '{}'
+      ? parseConfig(site.publishedConfig)
+      : ({} as Partial<SiteConfig>);
+    const mergedConfig: SiteConfig = { ...prevPublishedObj, ...draftObj };
+
+    const formattedProducts = site.products.map(p => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      price: p.price,
+      discountPrice: p.discountPrice,
+      category: p.category,
+      stockQty: p.stockQty,
+      images: JSON.parse(p.images || '[]'),
+    }));
+
+    const html = renderStorefrontHtml(site.name, site.slug, mergedConfig, formattedProducts, getPublicBackendUrl());
+    const deployment = await deploySiteToVercel({
+      slug: site.slug,
+      siteName: site.name,
+      html,
+    });
+
+    const publishedWithDeployment: SiteConfig = {
+      ...mergedConfig,
+      deployment,
+    };
 
     await prisma.siteVersion.create({
       data: {
@@ -350,7 +396,7 @@ export async function publishProject(req: AuthRequest, res: Response, next: Next
       data: {
         status: 'published',
         publishedAt: new Date(),
-        publishedConfig: site.draftConfig,
+        publishedConfig: JSON.stringify(publishedWithDeployment),
       },
       include: {
         _count: { select: { products: true } },

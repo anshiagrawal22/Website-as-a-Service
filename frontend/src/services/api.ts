@@ -222,6 +222,19 @@ class ApiService {
     return (await this.request<{ success: boolean; site: Site }>(`/sites/${id}/publish`, { method: 'POST' })).site;
   }
 
+  async getBackendDeploymentStatus(): Promise<{
+    configured: boolean;
+    provider: string;
+    serviceId?: string;
+    serviceName?: string;
+    serviceUrl?: string | null;
+    suspended?: string;
+    latestDeploy?: { id: string; status: string; createdAt?: string; finishedAt?: string | null } | null;
+    message?: string;
+  }> {
+    return (await this.request<{ success: boolean; backend: any }>('/sites/backend-status')).backend;
+  }
+
   async revertSiteToDraft(id: string): Promise<Site> {
     return (await this.request<{ success: boolean; site: Site }>(`/sites/${id}/revert-draft`, { method: 'POST' })).site;
   }

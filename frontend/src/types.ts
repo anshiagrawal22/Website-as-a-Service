@@ -361,6 +361,10 @@ export interface Site {
   name: string;
   status: 'draft' | 'published';
   publishedAt: string | null;
+  publishedUrl?: string;
+  deploymentId?: string;
+  deploymentStatus?: string;
+  deployedAt?: string;
   templateId: string | null;
   draftConfig: SiteConfig;
   publishedConfig: SiteConfig | null;
@@ -411,6 +415,10 @@ export interface WebsiteProject {
   progress: number;
   lastEdited: string;
   url?: string;
+  publishedUrl?: string;
+  deploymentId?: string;
+  deploymentStatus?: string;
+  deployedAt?: string;
   customDomain?: string;
   urlSlug?: string;
   activeTemplate?: string;
