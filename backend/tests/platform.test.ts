@@ -20,7 +20,10 @@ describe('AES-256-GCM Secret Encryption', () => {
   it('throws when ciphertext is tampered with', () => {
     const encrypted = encryptSecret('secret-value');
     const [iv, tag, data] = encrypted.split(':');
-    const tampered = `${iv}:${tag}:${data.slice(0, -2)}00`;
+    // Flip every bit of the last byte, so the ciphertext is always changed
+    const flippedByte = (parseInt(data.slice(-2), 16) ^ 0xff).toString(16).padStart(2, '0');
+    const tampered = `${iv}:${tag}:${data.slice(0, -2)}${flippedByte}`;
+    expect(tampered).not.toBe(encrypted);
     expect(() => decryptSecret(tampered)).toThrow();
   });
 });

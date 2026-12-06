@@ -68,7 +68,16 @@ export const localStorageAdapter: StorageAdapter = {
 function createS3Client(): S3Client {
   return new S3Client({
     region: process.env.S3_REGION || 'auto',
-    ...(process.env.S3_ENDPOINT ? { endpoint: process.env.S3_ENDPOINT } : {}),
+    // S3-compatible services (Supabase Storage, Cloudflare R2) use their own endpoint with
+    // path-style addresses, and only checksum requests where the S3 API requires it.
+    ...(process.env.S3_ENDPOINT
+      ? {
+          endpoint: process.env.S3_ENDPOINT,
+          forcePathStyle: true,
+          requestChecksumCalculation: 'WHEN_REQUIRED' as const,
+          responseChecksumValidation: 'WHEN_REQUIRED' as const,
+        }
+      : {}),
     credentials: {
       accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
       secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
