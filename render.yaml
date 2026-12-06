@@ -1,5 +1,6 @@
 databases:
   - name: waas-db
+    region: singapore
     plan: free
     databaseName: waas
     user: waas_user
@@ -7,6 +8,7 @@ databases:
 services:
   - type: web
     name: waas-backend
+    region: singapore
     runtime: node
     rootDir: backend
     plan: free
