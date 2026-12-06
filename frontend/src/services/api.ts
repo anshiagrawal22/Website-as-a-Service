@@ -131,6 +131,18 @@ class ApiService {
     return res;
   }
 
+  async forgotPassword(email: string): Promise<{ message: string }> {
+    return this.request<{ success: boolean; message: string }>('/auth/forgot-password', {
+      method: 'POST', body: JSON.stringify({ email }),
+    });
+  }
+
+  async resetPassword(token: string, password: string): Promise<{ message: string }> {
+    return this.request<{ success: boolean; message: string }>('/auth/reset-password', {
+      method: 'POST', body: JSON.stringify({ token, password }),
+    });
+  }
+
   async getMe(): Promise<any> {
     return (await this.request<{ success: boolean; user: any }>('/auth/me')).user;
   }
@@ -338,36 +350,36 @@ class ApiService {
     })).result;
   }
 
-  // ─── Legacy: Project-based API (kept for ManageInfoView etc.) ──────────────
+  // ─── Site Summary & Business Info Helpers (backed by /sites) ───────────────
 
   async getProjects(): Promise<WebsiteProject[]> {
-    return (await this.request<{ success: boolean; projects: WebsiteProject[] }>('/projects')).projects;
+    return (await this.request<{ success: boolean; sites: WebsiteProject[] }>('/sites')).sites;
   }
 
   async updateProject(id: string, updates: Partial<WebsiteProject>): Promise<WebsiteProject> {
-    return (await this.request<{ success: boolean; project: WebsiteProject }>(`/projects/${id}`, {
+    return (await this.request<{ success: boolean; site: WebsiteProject }>(`/sites/${id}`, {
       method: 'PUT', body: JSON.stringify(updates),
-    })).project;
+    })).site;
   }
 
   async updateBusinessInfo(id: string, updatedInfo: Partial<BusinessInfo>, updatedName?: string): Promise<WebsiteProject> {
-    return (await this.request<{ success: boolean; project: WebsiteProject }>(`/projects/${id}/business-info`, {
+    return (await this.request<{ success: boolean; site: WebsiteProject }>(`/sites/${id}/business-info`, {
       method: 'PATCH', body: JSON.stringify({ updatedInfo, updatedName }),
-    })).project;
+    })).site;
   }
 
   async publishProject(id: string): Promise<WebsiteProject> {
-    return (await this.request<{ success: boolean; project: WebsiteProject }>(`/projects/${id}/publish`, { method: 'PATCH' })).project;
+    return (await this.request<{ success: boolean; site: WebsiteProject }>(`/sites/${id}/publish`, { method: 'POST' })).site;
   }
 
   async revertToDraft(id: string): Promise<WebsiteProject> {
-    return (await this.request<{ success: boolean; project: WebsiteProject }>(`/projects/${id}/revert-draft`, { method: 'PATCH' })).project;
+    return (await this.request<{ success: boolean; site: WebsiteProject }>(`/sites/${id}/revert-draft`, { method: 'POST' })).site;
   }
 
   async createProject(data: any): Promise<WebsiteProject> {
-    return (await this.request<{ success: boolean; project: WebsiteProject }>('/projects', {
+    return (await this.request<{ success: boolean; site: WebsiteProject }>('/sites', {
       method: 'POST', body: JSON.stringify(data),
-    })).project;
+    })).site;
   }
 
   async uploadLogo(file: File, siteId: string): Promise<string> {

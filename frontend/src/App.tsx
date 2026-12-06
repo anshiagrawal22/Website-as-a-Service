@@ -28,7 +28,16 @@ export default function App() {
   const [authRequired, setAuthRequired] = useState(!api.getToken());
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
-  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset'>(() => {
+    if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('resetToken')) {
+      return 'reset';
+    }
+    return 'login';
+  });
+  const [authNotice, setAuthNotice] = useState('');
+  const [resetToken, setResetToken] = useState(() =>
+    typeof window !== 'undefined' ? (new URLSearchParams(window.location.search).get('resetToken') || '') : ''
+  );
   const [authName, setAuthName] = useState('');
   const [authEmail, setAuthEmail] = useState('');
   const [authPassword, setAuthPassword] = useState('');
@@ -114,7 +123,21 @@ export default function App() {
     event.preventDefault();
     setAuthLoading(true);
     setAuthError('');
+    setAuthNotice('');
     try {
+      if (authMode === 'forgot') {
+        const res = await api.forgotPassword(authEmail);
+        setAuthNotice(res.message);
+        return;
+      }
+      if (authMode === 'reset') {
+        const res = await api.resetPassword(resetToken, authPassword);
+        setAuthNotice(res.message);
+        setAuthMode('login');
+        setAuthPassword('');
+        if (window.history.replaceState) window.history.replaceState(null, '', '/');
+        return;
+      }
       if (authMode === 'register') await api.register(authName, authEmail, authPassword);
       else await api.login(authEmail, authPassword);
       setAuthRequired(false);
@@ -197,7 +220,6 @@ export default function App() {
       status: 'draft',
       progress: 30,
       lastEdited: 'Just now',
-      customDomain: `${template.id}.verdant.site`,
       thumbnailTheme: {
         bg: '#FAFBF0',
         accent: template.palette[4] || '#8EBF58',
@@ -243,15 +265,40 @@ export default function App() {
       <main className="flex min-h-screen items-center justify-center bg-[#F2F3FB] px-4 py-12">
         <form onSubmit={handleAuthSubmit} className="w-full max-w-md space-y-5 rounded-3xl border border-[#DCE0F5] bg-white p-8 shadow-xl">
           <div>
-            <h1 className="font-serif text-2xl font-bold text-[#1E1C24]">{authMode === 'login' ? 'Sign in to your workspace' : 'Create your workspace account'}</h1>
-            <p className="mt-2 text-sm text-[#646074]">Sign in to view and manage your websites.</p>
+            <h1 className="font-serif text-2xl font-bold text-[#1E1C24]">
+              {authMode === 'login'
+                ? 'Sign in to your workspace'
+                : authMode === 'register'
+                ? 'Create your workspace account'
+                : authMode === 'forgot'
+                ? 'Reset your password'
+                : 'Choose a new password'}
+            </h1>
+            <p className="mt-2 text-sm text-[#646074]">
+              {authMode === 'forgot'
+                ? 'Enter your account email and we will send a reset link.'
+                : authMode === 'reset'
+                ? 'Enter a new password (minimum 8 characters).'
+                : 'Sign in to view and manage your websites.'}
+            </p>
           </div>
           {authError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">{authError}</p>}
+          {authNotice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">{authNotice}</p>}
           {authMode === 'register' && <input required value={authName} onChange={(event) => setAuthName(event.target.value)} autoComplete="name" placeholder="Your name" className="w-full rounded-xl border border-[#DCE0F5] px-4 py-3 text-sm" />}
-          <input required type="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} autoComplete="email" placeholder="Email address" className="w-full rounded-xl border border-[#DCE0F5] px-4 py-3 text-sm" />
-          <input required type="password" minLength={8} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder="Password" className="w-full rounded-xl border border-[#DCE0F5] px-4 py-3 text-sm" />
-          <button disabled={authLoading} className="w-full rounded-xl bg-[#AF4418] px-4 py-3 text-sm font-bold text-white disabled:opacity-60">{authLoading ? 'Please wait…' : authMode === 'login' ? 'Sign In' : 'Create Account'}</button>
-          <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); }} className="w-full text-sm font-semibold text-[#AF4418]">{authMode === 'login' ? 'Need an account? Create one' : 'Already have an account? Sign in'}</button>
+          {authMode === 'reset' && <input required value={resetToken} onChange={(event) => setResetToken(event.target.value)} placeholder="Reset token" className="w-full rounded-xl border border-[#DCE0F5] px-4 py-3 text-sm" />}
+          {authMode !== 'reset' && <input required type="email" value={authEmail} onChange={(event) => setAuthEmail(event.target.value)} autoComplete="email" placeholder="Email address" className="w-full rounded-xl border border-[#DCE0F5] px-4 py-3 text-sm" />}
+          {authMode !== 'forgot' && <input required type="password" minLength={8} value={authPassword} onChange={(event) => setAuthPassword(event.target.value)} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} placeholder="Password" className="w-full rounded-xl border border-[#DCE0F5] px-4 py-3 text-sm" />}
+          <button disabled={authLoading} className="w-full rounded-xl bg-[#AF4418] px-4 py-3 text-sm font-bold text-white disabled:opacity-60">
+            {authLoading ? 'Please wait…' : authMode === 'login' ? 'Sign In' : authMode === 'register' ? 'Create Account' : authMode === 'forgot' ? 'Send Reset Link' : 'Update Password'}
+          </button>
+          {authMode === 'login' && (
+            <button type="button" onClick={() => { setAuthMode('forgot'); setAuthError(''); setAuthNotice(''); }} className="w-full text-xs font-medium text-[#646074] hover:text-[#AF4418]">
+              Forgot your password?
+            </button>
+          )}
+          <button type="button" onClick={() => { setAuthMode(authMode === 'login' ? 'register' : 'login'); setAuthError(''); setAuthNotice(''); }} className="w-full text-sm font-semibold text-[#AF4418]">
+            {authMode === 'login' ? 'Need an account? Create one' : 'Back to sign in'}
+          </button>
           <button type="button" onClick={() => handleNavClick('Pricing')} className="w-full text-xs text-[#646074]">View pricing</button>
         </form>
       </main>
