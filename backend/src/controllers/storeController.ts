@@ -1,6 +1,8 @@
 import { Response, NextFunction, Request } from 'express';
 import crypto from 'crypto';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../config/db.js';
+import { toJson } from '../utils/json.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import { AuthRequest } from '../middlewares/auth.js';
 import { encryptSecret, decryptSecret } from '../utils/crypto.js';
@@ -68,9 +70,10 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
       throw new AppError(`Unsupported payment method: ${chosenMethod}.`, 400);
     }
 
-    // Validate products and compute total securely
-    let subtotal = 0;
-    const orderItemsData: { productId: string; productName: string; priceAtPurchase: number; quantity: number }[] = [];
+    // Validate products and compute totals with exact decimals, so amounts never pick up
+    // floating-point rounding errors (e.g. 0.1 + 0.2)
+    let subtotal = new Prisma.Decimal(0);
+    const orderItemsData: { productId: string; productName: string; priceAtPurchase: Prisma.Decimal; quantity: number }[] = [];
     
     for (const item of items) {
       const product = await prisma.product.findUnique({ where: { id: item.id } });
@@ -82,7 +85,7 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
       }
       
       const price = product.discountPrice ?? product.price;
-      subtotal += price * item.quantity;
+      subtotal = subtotal.plus(price.times(item.quantity));
       
       orderItemsData.push({
         productId: product.id,
@@ -93,16 +96,17 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
     }
 
     // Shipping logic
-    let shippingCost = shippingRate;
-    if (freeShippingMin && subtotal >= freeShippingMin) {
-      shippingCost = 0;
+    let shippingCost = new Prisma.Decimal(shippingRate);
+    if (freeShippingMin && freeShippingMin.greaterThan(0) && subtotal.greaterThanOrEqualTo(freeShippingMin)) {
+      shippingCost = new Prisma.Decimal(0);
     }
     if (shippingMethod === 'express') {
-      shippingCost += 15.0; // Flat express rate
+      shippingCost = shippingCost.plus(15); // Flat express rate
     }
 
-    const taxCost = subtotal * (taxRate / 100);
-    const total = subtotal + shippingCost + taxCost;
+    const taxCost = subtotal.times(taxRate).dividedBy(100).toDecimalPlaces(2);
+    const total = subtotal.plus(shippingCost).plus(taxCost);
+    const totalAmount = total.toNumber();
 
     const orderNumber = `ORD-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
 
@@ -113,7 +117,7 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
       const rzpOrder = await createRazorpayOrder({
         keyId: storeSettings.razorpayKeyId,
         keySecret: decryptSecret(storeSettings.razorpayKeySecret),
-        amount: total,
+        amount: totalAmount,
         currency,
         receipt: orderNumber,
       });
@@ -128,7 +132,7 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
     } else if (chosenMethod === 'Stripe' && storeSettings?.stripeKeySecret) {
       const intent = await createStripePaymentIntent({
         secretKey: decryptSecret(storeSettings.stripeKeySecret),
-        amount: total,
+        amount: totalAmount,
         currency,
         receiptEmail: String(customer.email).trim().toLowerCase(),
         orderNumber,
@@ -163,7 +167,7 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
           shipping: shippingCost,
           tax: taxCost,
           total,
-          shippingAddress: JSON.stringify(shippingAddress),
+          shippingAddress: toJson(shippingAddress),
           contactEmail: String(customer.email).trim().toLowerCase(),
           contactPhone: customer.phone ? String(customer.phone).trim() : null,
           items: {
@@ -173,9 +177,9 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
       });
     });
 
-    sendOrderConfirmationEmail(order.contactEmail, site.name, orderNumber, total).catch(() => {});
+    sendOrderConfirmationEmail(order.contactEmail, site.name, orderNumber, totalAmount).catch(() => {});
     if (site.user?.email) {
-      sendOwnerNewOrderEmail(site.user.email, site.name, orderNumber, order.contactEmail, total).catch(() => {});
+      sendOwnerNewOrderEmail(site.user.email, site.name, orderNumber, order.contactEmail, totalAmount).catch(() => {});
     }
 
     res.status(201).json({ success: true, order, orderNumber, ...(paymentConfig ? { paymentConfig } : {}) });
@@ -265,7 +269,7 @@ export async function createInquiry(req: Request, res: Response, next: NextFunct
         phone: phone ? String(phone).trim() : null,
         subject: subject ? String(subject).trim() : null,
         message: String(message).trim(),
-        metadata: metadata ? (typeof metadata === 'string' ? metadata : JSON.stringify(metadata)) : null,
+        metadata: metadata === undefined || metadata === null || metadata === '' ? Prisma.DbNull : toJson(metadata),
         status: 'new',
       },
     });

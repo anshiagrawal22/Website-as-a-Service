@@ -1,4 +1,10 @@
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { AppError } from '../middlewares/errorHandler.js';
+
+// Compiled storefront styles (npm run build:css). Works from both src/services and dist/services.
+const STOREFRONT_CSS_FILE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/storefront.css');
 
 export interface SiteDeploymentInfo {
   url: string;
@@ -65,7 +71,10 @@ export async function deploySiteToVercel(params: {
   slug: string;
   siteName: string;
   html: string;
-}): Promise<SiteDeploymentInfo> {
+}): Promise<SiteDeploymentInfo | undefined> {
+  // Publish locally only (no Vercel upload). Used by the automated tests and for offline work.
+  if (process.env.SKIP_VERCEL_DEPLOY === 'true') return undefined;
+
   const token = (process.env.VERCEL_TOKEN || '').trim();
   if (!token) {
     throw new AppError(
@@ -81,6 +90,12 @@ export async function deploySiteToVercel(params: {
   const files: Array<{ file: string; data: string }> = [
     { file: 'index.html', data: params.html },
   ];
+
+  // Without a public backend the page links to /storefront.css on its own domain,
+  // so ship the stylesheet with the deployment.
+  if (fs.existsSync(STOREFRONT_CSS_FILE)) {
+    files.push({ file: 'storefront.css', data: fs.readFileSync(STOREFRONT_CSS_FILE, 'utf8') });
+  }
 
   if (backendUrl) {
     files.push({

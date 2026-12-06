@@ -6,6 +6,7 @@ import type { SiteConfig } from '../utils/siteConfig.js';
 import { renderStorefrontHtml } from '../utils/storefrontRenderer.js';
 import { deploySiteToVercel, getPublicBackendUrl, getRenderServiceStatus } from '../services/deploymentService.js';
 import { assertCanCreateSite } from '../services/planGuard.js';
+import { isEmptyJson, readJson, toJson, toNumber } from '../utils/json.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -14,17 +15,19 @@ const SITE_INCLUDE = {
   _count: { select: { products: true } },
 } as const;
 
-function parseSiteConfig(json: string): SiteConfig {
-  try { return JSON.parse(json); } catch { return {} as SiteConfig; }
+function parseSiteConfig(value: unknown): SiteConfig {
+  const config = readJson<SiteConfig | null>(value, null);
+  return config && typeof config === 'object' && !Array.isArray(config) ? config : ({} as SiteConfig);
 }
 
-function parseJsonArray(json: string | null | undefined): any[] {
-  try { return JSON.parse(json || '[]'); } catch { return []; }
+function parseJsonArray(value: unknown): any[] {
+  const list = readJson<any[]>(value, []);
+  return Array.isArray(list) ? list : [];
 }
 
 function formatSite(site: any, includeConfig = true) {
   const draft = parseSiteConfig(site.draftConfig);
-  const published = site.publishedConfig && site.publishedConfig !== '{}'
+  const published = !isEmptyJson(site.publishedConfig)
     ? parseSiteConfig(site.publishedConfig)
     : null;
   const deployment = published?.deployment;
@@ -198,8 +201,8 @@ export async function createSite(req: AuthRequest, res: Response, next: NextFunc
             slug,
             category: resolvedCategory,
             status: 'draft',
-            draftConfig: JSON.stringify(startConfig),
-            publishedConfig: '{}',
+            draftConfig: toJson(startConfig),
+            publishedConfig: {},
           },
           include: SITE_INCLUDE,
         });
@@ -267,7 +270,7 @@ export async function updateSite(req: AuthRequest, res: Response, next: NextFunc
       data: {
         name: site.name,
         ...(body.category !== undefined ? { category: body.category } : {}),
-        draftConfig: JSON.stringify(draft),
+        draftConfig: toJson(draft),
       },
       include: SITE_INCLUDE,
     });
@@ -338,7 +341,7 @@ export async function updateSiteBusinessInfo(req: AuthRequest, res: Response, ne
       data: {
         name: site.name,
         ...(updatedInfo?.category !== undefined ? { category: updatedInfo.category } : {}),
-        draftConfig: JSON.stringify(draft),
+        draftConfig: toJson(draft),
       },
       include: SITE_INCLUDE,
     });
@@ -365,7 +368,7 @@ export async function getSiteConfig(req: AuthRequest, res: Response, next: NextF
       slug: site.slug,
       status: site.status,
       draftConfig: parseSiteConfig(site.draftConfig),
-      publishedConfig: site.publishedConfig !== '{}' ? parseSiteConfig(site.publishedConfig) : null,
+      publishedConfig: !isEmptyJson(site.publishedConfig) ? parseSiteConfig(site.publishedConfig) : null,
     });
   } catch (err) { next(err); }
 }
@@ -385,7 +388,10 @@ export async function saveSiteConfig(req: AuthRequest, res: Response, next: Next
     });
     if (!site) throw new AppError('Site not found.', 404);
 
-    const configStr = typeof config === 'string' ? config : JSON.stringify(config);
+    const nextConfig = typeof config === 'string' ? readJson<unknown>(config, null) : config;
+    if (!nextConfig || typeof nextConfig !== 'object' || Array.isArray(nextConfig)) {
+      throw new AppError('Config must be an object.', 400);
+    }
 
     // Optionally save a version snapshot first
     if (createVersion) {
@@ -394,7 +400,7 @@ export async function saveSiteConfig(req: AuthRequest, res: Response, next: Next
           data: {
             siteId: site.id,
             label: versionLabel || 'Auto-saved',
-            configSnapshot: site.draftConfig,
+            configSnapshot: toJson(site.draftConfig),
           },
         });
         const versions = await tx.siteVersion.findMany({
@@ -411,7 +417,7 @@ export async function saveSiteConfig(req: AuthRequest, res: Response, next: Next
 
     const updated = await prisma.site.update({
       where: { id: site.id },
-      data: { draftConfig: configStr },
+      data: { draftConfig: toJson(nextConfig) },
     });
 
     res.json({ success: true, site: formatSite(updated) });
@@ -437,7 +443,7 @@ export async function publishSite(req: AuthRequest, res: Response, next: NextFun
     if (!site) throw new AppError('Site not found.', 404);
 
     const draftObj = parseSiteConfig(site.draftConfig);
-    const prevPublishedObj = site.publishedConfig && site.publishedConfig !== '{}'
+    const prevPublishedObj = !isEmptyJson(site.publishedConfig)
       ? parseSiteConfig(site.publishedConfig)
       : ({} as Partial<SiteConfig>);
     const mergedConfig: SiteConfig = { ...prevPublishedObj, ...draftObj };
@@ -446,8 +452,8 @@ export async function publishSite(req: AuthRequest, res: Response, next: NextFun
       id: p.id,
       name: p.name,
       description: p.description,
-      price: p.price,
-      discountPrice: p.discountPrice,
+      price: toNumber(p.price),
+      discountPrice: p.discountPrice != null ? toNumber(p.discountPrice) : null,
       category: p.category,
       stockQty: p.stockQty,
       images: parseJsonArray(p.images),
@@ -470,7 +476,7 @@ export async function publishSite(req: AuthRequest, res: Response, next: NextFun
       data: {
         siteId: site.id,
         label: `Published ${new Date().toLocaleDateString()}`,
-        configSnapshot: site.draftConfig,
+        configSnapshot: toJson(site.draftConfig),
       },
     });
 
@@ -479,7 +485,7 @@ export async function publishSite(req: AuthRequest, res: Response, next: NextFun
       data: {
         status: 'published',
         publishedAt: new Date(),
-        publishedConfig: JSON.stringify(publishedWithDeployment),
+        publishedConfig: toJson(publishedWithDeployment),
       },
     });
 
@@ -537,7 +543,7 @@ export async function applyTemplate(req: AuthRequest, res: Response, next: NextF
       data: {
         siteId: site.id,
         label: `Before switching to ${tpl.name}`,
-        configSnapshot: site.draftConfig,
+        configSnapshot: toJson(site.draftConfig),
       },
     });
 
@@ -559,7 +565,7 @@ export async function applyTemplate(req: AuthRequest, res: Response, next: NextF
 
     const updated = await prisma.site.update({
       where: { id: site.id },
-      data: { templateId, draftConfig: JSON.stringify(newConfig) },
+      data: { templateId, draftConfig: toJson(newConfig) },
     });
 
     res.json({ success: true, site: formatSite(updated) });
@@ -625,13 +631,13 @@ export async function restoreVersion(req: AuthRequest, res: Response, next: Next
       data: {
         siteId: site.id,
         label: `Before restore to "${version.label}"`,
-        configSnapshot: site.draftConfig,
+        configSnapshot: toJson(site.draftConfig),
       },
     });
 
     const updated = await prisma.site.update({
       where: { id: site.id },
-      data: { draftConfig: version.configSnapshot },
+      data: { draftConfig: toJson(version.configSnapshot) },
     });
 
     res.json({ success: true, site: formatSite(updated), message: 'Version restored.' });
@@ -658,7 +664,7 @@ export async function getPublicSite(req: AuthRequest, res: Response, next: NextF
       throw new AppError('Site not found or not published.', 404);
     }
 
-    const config = site.publishedConfig !== '{}'
+    const config = !isEmptyJson(site.publishedConfig)
       ? parseSiteConfig(site.publishedConfig)
       : parseSiteConfig(site.draftConfig);
 
@@ -666,8 +672,8 @@ export async function getPublicSite(req: AuthRequest, res: Response, next: NextF
       id: p.id,
       name: p.name,
       description: p.description,
-      price: p.price,
-      discountPrice: p.discountPrice,
+      price: toNumber(p.price),
+      discountPrice: p.discountPrice != null ? toNumber(p.discountPrice) : null,
       category: p.category,
       stockQty: p.stockQty,
       images: parseJsonArray(p.images),

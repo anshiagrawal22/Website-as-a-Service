@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -49,8 +49,8 @@ model Template {
   category      String
   description   String
   popularity    String
-  palette       String               // JSON: string[]
-  defaultConfig String               // JSON: SiteConfig — the full starter config
+  palette       Json                 // string[]
+  defaultConfig Json                 // SiteConfig — the full starter config
   previewImageUrl String  @default("")
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -74,8 +74,8 @@ model Site {
   publishedAt DateTime?
 
   // The two sides of draft/publish:
-  draftConfig     String             // JSON: SiteConfig
-  publishedConfig String  @default("{}") // JSON: SiteConfig (copy of draft at last publish)
+  draftConfig     Json               // SiteConfig
+  publishedConfig Json    @default("{}") // SiteConfig (copy of draft at last publish)
 
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -105,12 +105,12 @@ model Product {
 
   name          String
   description   String   @default("")
-  price         Float
-  discountPrice Float?
+  price         Decimal  @db.Decimal(12, 2)
+  discountPrice Decimal? @db.Decimal(12, 2)
   category      String   @default("General")
   stockQty      Int      @default(0)
   status        String   @default("active") // "active" | "hidden"
-  images        String   @default("[]")     // JSON: ProductImage[]
+  images        Json     @default("[]")     // ProductImage[]
   sortOrder     Int      @default(0)
 
   createdAt     DateTime @default(now())
@@ -129,7 +129,7 @@ model SiteVersion {
   siteId         String
   site           Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
   label          String   @default("") // e.g. "Auto-saved" or "Before template switch"
-  configSnapshot String               // JSON: SiteConfig snapshot
+  configSnapshot Json                 // SiteConfig snapshot
   createdAt      DateTime @default(now())
 
   @@index([siteId, createdAt])
@@ -183,8 +183,8 @@ model StoreSettings {
   siteId            String   @unique
   site              Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
   currency          String   @default("USD")
-  shippingRate      Float    @default(0.0)
-  freeShippingMin   Float?
+  shippingRate      Decimal  @default(0) @db.Decimal(12, 2)
+  freeShippingMin   Decimal? @db.Decimal(12, 2)
   taxRate           Float    @default(0.0)
   
   codEnabled        Boolean  @default(true)
@@ -267,13 +267,13 @@ model Order {
   paymentStatus    String   @default("pending") // pending, success, failed
   paymentIntentId  String?  // Razorpay order ID or Stripe intent
   
-  subtotal         Float
-  shipping         Float    @default(0.0)
-  tax              Float    @default(0.0)
-  discount         Float    @default(0.0)
-  total            Float
+  subtotal         Decimal  @db.Decimal(12, 2)
+  shipping         Decimal  @default(0) @db.Decimal(12, 2)
+  tax              Decimal  @default(0) @db.Decimal(12, 2)
+  discount         Decimal  @default(0) @db.Decimal(12, 2)
+  total            Decimal  @db.Decimal(12, 2)
   
-  shippingAddress  String   // JSON snapshot of the address
+  shippingAddress  Json     // snapshot of the address
   contactEmail     String
   contactPhone     String?
   
@@ -297,7 +297,7 @@ model OrderItem {
   
   productName     String   // Snapshot of name
   sku             String?
-  priceAtPurchase Float
+  priceAtPurchase Decimal @db.Decimal(12, 2)
   quantity        Int
 }
 
@@ -307,8 +307,8 @@ model Coupon {
   site          Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
   code          String
   discountType  String
-  discountValue Float
-  minPurchase   Float?
+  discountValue Decimal  @db.Decimal(12, 2)
+  minPurchase   Decimal? @db.Decimal(12, 2)
   maxUsage      Int?
   usedCount     Int      @default(0)
   expiresAt     DateTime?
@@ -326,7 +326,7 @@ model Inquiry {
   phone     String?
   subject   String?
   message   String
-  metadata  String?
+  metadata  Json?
   status    String   @default("new")
   createdAt DateTime @default(now())
 
@@ -337,10 +337,10 @@ model PricingPlan {
   id           String   @id @default(cuid())
   name         String   @unique
   tagline      String
-  monthlyPrice Float
-  yearlyPrice  Float
+  monthlyPrice Decimal @db.Decimal(12, 2)
+  yearlyPrice  Decimal @db.Decimal(12, 2)
   isPopular    Boolean  @default(false)
-  features     String
+  features     Json
   cta                 String
   ctaHref             String
   sortOrder           Int      @default(0)

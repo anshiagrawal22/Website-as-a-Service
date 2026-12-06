@@ -3,6 +3,7 @@ import { prisma } from '../config/db.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import type { SiteConfig } from '../utils/siteConfig.js';
 import { renderStorefrontHtml } from '../utils/storefrontRenderer.js';
+import { readJson, toNumber } from '../utils/json.js';
 
 const SIMPLIFIED_TEMPLATE_META: Record<string, { name: string; description: string }> = {
   'boutique-chic': {
@@ -35,8 +36,9 @@ const SIMPLIFIED_TEMPLATE_META: Record<string, { name: string; description: stri
   },
 };
 
-function parseSiteConfig(json: string): SiteConfig {
-  try { return JSON.parse(json); } catch { return {} as SiteConfig; }
+function parseSiteConfig(value: unknown): SiteConfig {
+  const config = readJson<SiteConfig | null>(value, null);
+  return config && typeof config === 'object' && !Array.isArray(config) ? config : ({} as SiteConfig);
 }
 
 function formatTemplate(t: any) {
@@ -47,7 +49,7 @@ function formatTemplate(t: any) {
     category: t.category,
     description: override?.description || t.description,
     popularity: '',
-    palette: typeof t.palette === 'string' ? JSON.parse(t.palette) : t.palette,
+    palette: readJson<string[]>(t.palette, []),
   };
 }
 
@@ -93,11 +95,11 @@ export async function previewTemplate(req: Request, res: Response, next: NextFun
       id: p.id,
       name: p.name,
       description: p.description,
-      price: p.price,
-      discountPrice: p.discountPrice,
+      price: toNumber(p.price),
+      discountPrice: p.discountPrice != null ? toNumber(p.discountPrice) : null,
       category: p.category,
       stockQty: p.stockQty,
-      images: JSON.parse(p.images || '[]'),
+      images: readJson<any[]>(p.images, []),
     }));
 
     res.send(renderStorefrontHtml(displayName, `template-${template.id}`, config, products));

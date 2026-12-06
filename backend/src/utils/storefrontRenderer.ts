@@ -48,6 +48,12 @@ function simplifyProductDisplay(product: any) {
   };
 }
 
+/** Accepts hex, rgb()/rgba(), hsl()/hsla() or a named colour; anything else falls back. */
+function safeCssColor(value: unknown, fallback: string): string {
+  const v = typeof value === 'string' ? value.trim() : '';
+  return /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([\d\s.,%]+\)|[a-z]{3,20})$/i.test(v) ? v : fallback;
+}
+
 export function renderStorefrontHtml(
   siteName: string,
   slug: string,
@@ -69,10 +75,11 @@ export function renderStorefrontHtml(
     fontSans: 'Plus Jakarta Sans',
   };
 
-  const primaryColor = theme.primaryColor || '#AF4418';
-  const bgColor = theme.bgColor || '#FAFBFD';
-  const textColor = theme.textColor || '#1E1C24';
-  const borderColor = theme.borderColor || '#DCE0F5';
+  // Theme colours go into CSS, so only accept values that are plain CSS colours
+  const primaryColor = safeCssColor(theme.primaryColor, '#AF4418');
+  const bgColor = safeCssColor(theme.bgColor, '#FAFBFD');
+  const textColor = safeCssColor(theme.textColor, '#1E1C24');
+  const borderColor = safeCssColor(theme.borderColor, '#DCE0F5');
   const fontSerif = theme.fontSerif || 'Playfair Display';
   const rawLogoUrl = typeof config.logoUrl === 'string' && /^(https?:\/\/|\/uploads\/)/i.test(config.logoUrl)
     ? resolveAssetUrl(config.logoUrl)
@@ -135,13 +142,13 @@ export function renderStorefrontHtml(
 
     if (isSplit && bgImg) {
       return `
-      <section class="relative px-6 py-16 lg:py-24 border-b border-[${borderColor}] overflow-hidden bg-white">
+      <section class="relative px-6 py-16 lg:py-24 border-b border-[var(--border)] overflow-hidden bg-white">
         <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           <div class="lg:col-span-6 ${isSplitRight ? 'lg:order-1' : 'lg:order-2'} space-y-6">
             <span class="text-xs font-bold uppercase tracking-widest primary-accent">
               ${config.siteName || siteName} · Official Showcase
             </span>
-            <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-[${textColor}] tracking-tight leading-[1.1]">
+            <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-[var(--text)] tracking-tight leading-[1.1]">
               ${props.headline || config.siteName || siteName}
             </h1>
             <p class="text-sm sm:text-base text-[#646074] leading-relaxed max-w-lg">
@@ -154,14 +161,14 @@ export function renderStorefrontHtml(
                 </a>
               ` : ''}
               ${props.secondaryButtonLabel ? `
-                <a href="${props.secondaryButtonHref || '#about'}" class="rounded-xl border border-[${borderColor}] bg-white px-7 py-3.5 text-xs sm:text-sm font-semibold text-[${textColor}] hover:bg-[#F2F3FB] transition-colors inline-block">
+                <a href="${props.secondaryButtonHref || '#about'}" class="rounded-xl border border-[var(--border)] bg-white px-7 py-3.5 text-xs sm:text-sm font-semibold text-[var(--text)] hover:bg-[#F2F3FB] transition-colors inline-block">
                   ${props.secondaryButtonLabel}
                 </a>
               ` : ''}
             </div>
           </div>
           <div class="lg:col-span-6 ${isSplitRight ? 'lg:order-2' : 'lg:order-1'}">
-            <div class="aspect-[4/3] sm:aspect-[16/11] rounded-3xl overflow-hidden shadow-xl border border-[${borderColor}] relative">
+            <div class="aspect-[4/3] sm:aspect-[16/11] rounded-3xl overflow-hidden shadow-xl border border-[var(--border)] relative">
               <img src="${bgImg}" alt="${props.headline || siteName}" class="w-full h-full object-cover" />
             </div>
           </div>
@@ -170,7 +177,7 @@ export function renderStorefrontHtml(
     }
 
     return `
-    <section class="relative px-6 py-20 sm:py-28 text-center border-b border-[${borderColor}] overflow-hidden" style="background: linear-gradient(135deg, ${primaryColor}14 0%, #FFFFFF 50%, #F5F6FC 100%)">
+    <section class="relative px-6 py-20 sm:py-28 text-center border-b border-[var(--border)] overflow-hidden" style="background: linear-gradient(135deg, ${primaryColor}14 0%, #FFFFFF 50%, #F5F6FC 100%)">
       ${bgImg ? `
         <div class="absolute inset-0 z-0 opacity-15">
           <img src="${bgImg}" alt="Background" class="w-full h-full object-cover" />
@@ -180,7 +187,7 @@ export function renderStorefrontHtml(
         <span class="text-xs font-bold uppercase tracking-widest primary-accent">
           ${config.siteName || siteName} · Official
         </span>
-        <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-[${textColor}] mt-3 tracking-tight leading-tight">
+        <h1 class="font-serif text-3xl sm:text-5xl lg:text-6xl font-bold text-[var(--text)] mt-3 tracking-tight leading-tight">
           ${props.headline || config.siteName || siteName}
         </h1>
         <p class="mt-4 text-sm sm:text-base text-[#646074] max-w-xl mx-auto leading-relaxed">
@@ -193,7 +200,7 @@ export function renderStorefrontHtml(
             </a>
           ` : ''}
           ${props.secondaryButtonLabel ? `
-            <a href="${props.secondaryButtonHref || '#about'}" class="rounded-xl border border-[${borderColor}] bg-white px-7 py-3.5 text-xs sm:text-sm font-semibold text-[${textColor}] hover:bg-[#F2F3FB] transition-colors inline-block">
+            <a href="${props.secondaryButtonHref || '#about'}" class="rounded-xl border border-[var(--border)] bg-white px-7 py-3.5 text-xs sm:text-sm font-semibold text-[var(--text)] hover:bg-[#F2F3FB] transition-colors inline-block">
               ${props.secondaryButtonLabel}
             </a>
           ` : ''}
@@ -211,7 +218,7 @@ export function renderStorefrontHtml(
       <div class="flex items-center justify-between mb-8 sm:mb-12">
         <div>
           <span class="text-xs font-bold uppercase tracking-widest primary-accent">Catalogue</span>
-          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[${textColor}] mt-1">
+          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[var(--text)] mt-1">
             ${props.title || 'Curated Offerings'}
           </h2>
           <p class="text-xs sm:text-sm text-[#646074] mt-1.5">
@@ -224,14 +231,14 @@ export function renderStorefrontHtml(
       </div>
 
       ${products.length === 0 ? `
-      <div class="text-center p-12 border border-dashed border-[${borderColor}] rounded-3xl bg-white">
+      <div class="text-center p-12 border border-dashed border-[var(--border)] rounded-3xl bg-white">
         <p class="text-sm text-[#646074]">No active items available currently. Check back soon!</p>
       </div>` : `
       <div class="grid grid-cols-1 ${gridCols} gap-6 sm:gap-8">
         ${products.map((item: any) => {
           const img = getProductImage(item);
           return `
-          <div class="group rounded-3xl border border-[${borderColor}] bg-white p-4 sm:p-5 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
+          <div class="group rounded-3xl border border-[var(--border)] bg-white p-4 sm:p-5 shadow-xs hover:shadow-xl transition-all duration-300 flex flex-col justify-between">
             <div>
               <div class="aspect-square w-full rounded-2xl overflow-hidden bg-[#F2F3FB] mb-4 relative">
                 <img src="${img}" alt="${item.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
@@ -246,15 +253,15 @@ export function renderStorefrontHtml(
               <span class="text-[10px] font-bold uppercase tracking-wider primary-accent">
                 ${item.category || 'Collection'}
               </span>
-              <h3 class="font-serif text-base sm:text-lg font-bold text-[${textColor}] mt-1 leading-snug">
+              <h3 class="font-serif text-base sm:text-lg font-bold text-[var(--text)] mt-1 leading-snug">
                 ${item.name}
               </h3>
               ${item.description ? `<p class="mt-2 text-xs text-[#646074] line-clamp-2 leading-relaxed">${item.description}</p>` : ''}
             </div>
 
-            <div class="mt-5 pt-3.5 border-t border-[${borderColor}] flex items-center justify-between">
+            <div class="mt-5 pt-3.5 border-t border-[var(--border)] flex items-center justify-between">
               <div class="flex items-baseline gap-2">
-                <span class="text-sm sm:text-base font-bold text-[${textColor}]">$${item.discountPrice ?? item.price}</span>
+                <span class="text-sm sm:text-base font-bold text-[var(--text)]">$${item.discountPrice ?? item.price}</span>
                 ${item.discountPrice != null ? `<span class="text-xs line-through text-[#646074]">$${item.price}</span>` : ''}
               </div>
               ${item.stockQty > 0 ? `
@@ -279,13 +286,13 @@ export function renderStorefrontHtml(
 
     if (hasImage) {
       return `
-      <section id="about" class="border-t border-[${borderColor}] bg-white py-16 sm:py-24 px-6">
+      <section id="about" class="border-t border-[var(--border)] bg-white py-16 sm:py-24 px-6">
         <div class="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 items-center">
           <div class="md:col-span-6 space-y-4">
             <span class="text-xs font-bold uppercase tracking-widest primary-accent">
               ${props.eyebrow || 'Our Atelier Story'}
             </span>
-            <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[${textColor}] leading-snug">
+            <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[var(--text)] leading-snug">
               ${props.title || 'Rooted in Integrity & Craftsmanship'}
             </h2>
             <p class="text-sm sm:text-base text-[#646074] leading-relaxed">
@@ -293,7 +300,7 @@ export function renderStorefrontHtml(
             </p>
           </div>
           <div class="md:col-span-6">
-            <div class="rounded-3xl overflow-hidden shadow-lg border border-[${borderColor}] aspect-[4/3]">
+            <div class="rounded-3xl overflow-hidden shadow-lg border border-[var(--border)] aspect-[4/3]">
               <img src="${props.imageUrl}" alt="${props.title || 'About'}" class="w-full h-full object-cover" />
             </div>
           </div>
@@ -302,12 +309,12 @@ export function renderStorefrontHtml(
     }
 
     return `
-    <section id="about" class="border-t border-[${borderColor}] bg-white py-16 sm:py-24 px-6">
+    <section id="about" class="border-t border-[var(--border)] bg-white py-16 sm:py-24 px-6">
       <div class="max-w-3xl mx-auto text-center space-y-4">
         <span class="text-xs font-bold uppercase tracking-widest primary-accent">
           ${props.eyebrow || 'Our Atelier Story'}
         </span>
-        <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[${textColor}] leading-snug">
+        <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[var(--text)] leading-snug">
           ${props.title || 'Rooted in Integrity & Craftsmanship'}
         </h2>
         <p class="text-sm sm:text-base text-[#646074] leading-relaxed max-w-2xl mx-auto">
@@ -320,13 +327,13 @@ export function renderStorefrontHtml(
   function renderProcessSteps(props: any) {
     const steps = props.steps || [];
     return `
-    <section id="process" class="border-t border-[${borderColor}] bg-[#FAFBFD] py-16 sm:py-24 px-6">
+    <section id="process" class="border-t border-[var(--border)] bg-[#FAFBFD] py-16 sm:py-24 px-6">
       <div class="max-w-6xl mx-auto">
         <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
           <span class="text-xs font-bold uppercase tracking-widest primary-accent">
             ${props.eyebrow || 'The Process'}
           </span>
-          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[${textColor}] mt-1">
+          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[var(--text)] mt-1">
             ${props.title || 'How We Create'}
           </h2>
           ${props.subtitle ? `<p class="text-xs sm:text-sm text-[#646074] mt-2">${props.subtitle}</p>` : ''}
@@ -334,7 +341,7 @@ export function renderStorefrontHtml(
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           ${steps.map((st: any) => `
-            <div class="rounded-3xl border border-[${borderColor}] bg-white p-6 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
+            <div class="rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow">
               <div>
                 <div class="flex items-center justify-between mb-4">
                   <span class="font-serif text-3xl sm:text-4xl font-bold primary-accent">
@@ -346,7 +353,7 @@ export function renderStorefrontHtml(
                     </span>
                   ` : ''}
                 </div>
-                <h3 class="font-serif text-lg font-bold text-[${textColor}] mb-2">
+                <h3 class="font-serif text-lg font-bold text-[var(--text)] mb-2">
                   ${st.title}
                 </h3>
                 <p class="text-xs sm:text-sm text-[#646074] leading-relaxed">
@@ -363,13 +370,13 @@ export function renderStorefrontHtml(
   function renderFaqAccordion(props: any) {
     const items = props.items || [];
     return `
-    <section id="faq" class="border-t border-[${borderColor}] bg-white py-16 sm:py-20 px-6">
+    <section id="faq" class="border-t border-[var(--border)] bg-white py-16 sm:py-20 px-6">
       <div class="max-w-3xl mx-auto">
         <div class="text-center mb-12">
           <span class="text-xs font-bold uppercase tracking-widest primary-accent">
             ${props.eyebrow || 'Information'}
           </span>
-          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[${textColor}] mt-1">
+          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[var(--text)] mt-1">
             ${props.title || 'Frequently Asked Questions'}
           </h2>
           ${props.subtitle ? `<p class="text-xs sm:text-sm text-[#646074] mt-2">${props.subtitle}</p>` : ''}
@@ -377,14 +384,14 @@ export function renderStorefrontHtml(
 
         <div class="space-y-4">
           ${items.map((item: any) => `
-            <details class="group rounded-2xl border border-[${borderColor}] bg-[#FAFBFD] p-5 cursor-pointer transition-all duration-200 open:bg-white open:shadow-xs">
-              <summary class="flex items-center justify-between font-serif font-bold text-sm sm:text-base text-[${textColor}] select-none list-none">
+            <details class="group rounded-2xl border border-[var(--border)] bg-[#FAFBFD] p-5 cursor-pointer transition-all duration-200 open:bg-white open:shadow-xs">
+              <summary class="flex items-center justify-between font-serif font-bold text-sm sm:text-base text-[var(--text)] select-none list-none">
                 <span>${item.question}</span>
                 <span class="ml-4 flex-shrink-0 text-[#646074] transition-transform duration-200 group-open:rotate-180">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
                 </span>
               </summary>
-              <p class="mt-3 text-xs sm:text-sm text-[#646074] leading-relaxed border-t border-[${borderColor}] pt-3">
+              <p class="mt-3 text-xs sm:text-sm text-[#646074] leading-relaxed border-t border-[var(--border)] pt-3">
                 ${item.answer}
               </p>
             </details>
@@ -397,12 +404,12 @@ export function renderStorefrontHtml(
   function renderNewsletterSignup(props: any) {
     const options = props.options || ['Product Drops', 'Workshops', 'Stories'];
     return `
-    <section class="border-t border-[${borderColor}] py-16 sm:py-20 px-6" style="background-color: ${props.bgColor || '#FAFBFD'}">
-      <div class="max-w-3xl mx-auto rounded-3xl border border-[${borderColor}] bg-white p-8 sm:p-12 shadow-sm text-center">
+    <section class="border-t border-[var(--border)] py-16 sm:py-20 px-6" style="background-color: ${props.bgColor || '#FAFBFD'}">
+      <div class="max-w-3xl mx-auto rounded-3xl border border-[var(--border)] bg-white p-8 sm:p-12 shadow-sm text-center">
         <span class="text-xs font-bold uppercase tracking-widest primary-accent">
           ${props.eyebrow || 'Stay Connected'}
         </span>
-        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[${textColor}] mt-2">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[var(--text)] mt-2">
           ${props.title || 'Join Our Private Dispatch'}
         </h2>
         <p class="text-xs sm:text-sm text-[#646074] max-w-xl mx-auto mt-2 leading-relaxed">
@@ -412,15 +419,15 @@ export function renderStorefrontHtml(
         <form onsubmit="handleNewsletter(event)" class="mt-6 max-w-lg mx-auto space-y-4">
           <div class="flex flex-wrap justify-center gap-2">
             ${options.map((opt: string, i: number) => `
-              <label class="flex items-center gap-1.5 text-xs text-[#1E1C24] bg-[#FAFBFD] border border-[${borderColor}] px-3 py-1.5 rounded-full cursor-pointer hover:border-[${primaryColor}]">
-                <input type="checkbox" name="newsletterPref" value="${opt}" ${i === 0 ? 'checked' : ''} class="w-3.5 h-3.5 accent-[${primaryColor}]" />
+              <label class="flex items-center gap-1.5 text-xs text-[#1E1C24] bg-[#FAFBFD] border border-[var(--border)] px-3 py-1.5 rounded-full cursor-pointer hover:border-[var(--primary)]">
+                <input type="checkbox" name="newsletterPref" value="${opt}" ${i === 0 ? 'checked' : ''} class="w-3.5 h-3.5 accent-[var(--primary)]" />
                 <span>${opt}</span>
               </label>
             `).join('')}
           </div>
 
           <div class="flex flex-col sm:flex-row gap-2">
-            <input type="email" required placeholder="Enter your email address..." class="flex-1 rounded-xl border border-[${borderColor}] px-4 py-3 text-xs sm:text-sm text-[${textColor}] focus:outline-none focus:border-[${primaryColor}] bg-white" />
+            <input type="email" required placeholder="Enter your email address..." class="flex-1 rounded-xl border border-[var(--border)] px-4 py-3 text-xs sm:text-sm text-[var(--text)] focus:outline-none focus:border-[var(--primary)] bg-white" />
             <button type="submit" class="btn-primary rounded-xl px-6 py-3 text-xs sm:text-sm font-bold shadow-xs whitespace-nowrap">
               ${props.buttonLabel || 'Subscribe'}
             </button>
@@ -439,13 +446,13 @@ export function renderStorefrontHtml(
     ];
 
     return `
-    <section id="contact" class="border-t border-[${borderColor}] bg-[#FAFBFD] py-16 sm:py-24 px-6">
+    <section id="contact" class="border-t border-[var(--border)] bg-[#FAFBFD] py-16 sm:py-24 px-6">
       <div class="max-w-6xl mx-auto">
         <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
           <span class="text-xs font-bold uppercase tracking-widest primary-accent">
             ${props.eyebrow || 'Visit & Reservation'}
           </span>
-          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[${textColor}] mt-1">
+          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[var(--text)] mt-1">
             ${props.title || 'Opening Hours & Inquiries'}
           </h2>
           <p class="text-xs sm:text-sm text-[#646074] mt-2">
@@ -455,14 +462,14 @@ export function renderStorefrontHtml(
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <!-- Left: Hours & Info -->
-          <div class="lg:col-span-5 rounded-3xl border border-[${borderColor}] bg-white p-6 sm:p-8 shadow-xs space-y-6">
-            <h3 class="font-serif text-lg font-bold text-[${textColor}]">Schedule & Location</h3>
+          <div class="lg:col-span-5 rounded-3xl border border-[var(--border)] bg-white p-6 sm:p-8 shadow-xs space-y-6">
+            <h3 class="font-serif text-lg font-bold text-[var(--text)]">Schedule & Location</h3>
             
-            <div class="divide-y divide-[${borderColor}] text-xs sm:text-sm">
+            <div class="divide-y divide-[var(--border)] text-xs sm:text-sm">
               ${hours.map((h: any) => `
                 <div class="py-3 flex justify-between items-start">
                   <div>
-                    <span class="font-bold text-[${textColor}] block">${h.day}</span>
+                    <span class="font-bold text-[var(--text)] block">${h.day}</span>
                     ${h.note ? `<span class="text-[11px] text-[#646074]">${h.note}</span>` : ''}
                   </div>
                   <span class="font-semibold primary-accent">${h.hours}</span>
@@ -470,25 +477,25 @@ export function renderStorefrontHtml(
               `).join('')}
             </div>
 
-            <div class="pt-4 border-t border-[${borderColor}] space-y-3 text-xs text-[#1E1C24]">
+            <div class="pt-4 border-t border-[var(--border)] space-y-3 text-xs text-[#1E1C24]">
               <div class="flex items-center gap-3">
-                <span class="p-2 rounded-xl bg-[#FAFBFD] border border-[${borderColor}]">📍</span>
+                <span class="p-2 rounded-xl bg-[#FAFBFD] border border-[var(--border)]">📍</span>
                 <span>${props.address || config.contact?.address || '428 Sutter St, San Francisco, CA'}</span>
               </div>
               <div class="flex items-center gap-3">
-                <span class="p-2 rounded-xl bg-[#FAFBFD] border border-[${borderColor}]">📞</span>
+                <span class="p-2 rounded-xl bg-[#FAFBFD] border border-[var(--border)]">📞</span>
                 <span>${props.phone || config.contact?.phone || '+1 (415) 890-2341'}</span>
               </div>
               <div class="flex items-center gap-3">
-                <span class="p-2 rounded-xl bg-[#FAFBFD] border border-[${borderColor}]">✉️</span>
+                <span class="p-2 rounded-xl bg-[#FAFBFD] border border-[var(--border)]">✉️</span>
                 <span>${props.email || config.contact?.email || 'concierge@' + slug + '.com'}</span>
               </div>
             </div>
           </div>
 
           <!-- Right: Reservation / Inquiry Form -->
-          <div class="lg:col-span-7 rounded-3xl border border-[${borderColor}] bg-white p-6 sm:p-8 shadow-xs">
-            <h3 class="font-serif text-lg font-bold text-[${textColor}]">
+          <div class="lg:col-span-7 rounded-3xl border border-[var(--border)] bg-white p-6 sm:p-8 shadow-xs">
+            <h3 class="font-serif text-lg font-bold text-[var(--text)]">
               ${props.formTitle || 'Reserve a Visit or Table'}
             </h3>
             <p class="text-xs text-[#646074] mt-1 mb-6">
@@ -499,28 +506,28 @@ export function renderStorefrontHtml(
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label class="block text-[11px] font-bold uppercase tracking-wider text-[#646074] mb-1">Your Name *</label>
-                  <input type="text" name="name" required placeholder="Full Name" class="w-full rounded-xl border border-[${borderColor}] px-3.5 py-2.5 text-xs text-[${textColor}] focus:outline-none focus:border-[${primaryColor}]" />
+                  <input type="text" name="name" required placeholder="Full Name" class="w-full rounded-xl border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--primary)]" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold uppercase tracking-wider text-[#646074] mb-1">Email Address *</label>
-                  <input type="email" name="email" required placeholder="name@example.com" class="w-full rounded-xl border border-[${borderColor}] px-3.5 py-2.5 text-xs text-[${textColor}] focus:outline-none focus:border-[${primaryColor}]" />
+                  <input type="email" name="email" required placeholder="name@example.com" class="w-full rounded-xl border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--primary)]" />
                 </div>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label class="block text-[11px] font-bold uppercase tracking-wider text-[#646074] mb-1">Phone Number</label>
-                  <input type="tel" name="phone" placeholder="+1 (555) 000-0000" class="w-full rounded-xl border border-[${borderColor}] px-3.5 py-2.5 text-xs text-[${textColor}] focus:outline-none focus:border-[${primaryColor}]" />
+                  <input type="tel" name="phone" placeholder="+1 (555) 000-0000" class="w-full rounded-xl border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--primary)]" />
                 </div>
                 <div>
                   <label class="block text-[11px] font-bold uppercase tracking-wider text-[#646074] mb-1">Preferred Date / Party Size</label>
-                  <input type="text" name="subject" placeholder="e.g. Next Saturday, 4 Guests" class="w-full rounded-xl border border-[${borderColor}] px-3.5 py-2.5 text-xs text-[${textColor}] focus:outline-none focus:border-[${primaryColor}]" />
+                  <input type="text" name="subject" placeholder="e.g. Next Saturday, 4 Guests" class="w-full rounded-xl border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--primary)]" />
                 </div>
               </div>
 
               <div>
                 <label class="block text-[11px] font-bold uppercase tracking-wider text-[#646074] mb-1">Special Notes / Requests *</label>
-                <textarea name="message" required rows="3" placeholder="Tell us about your occasion, dietary preferences or tasting package..." class="w-full rounded-xl border border-[${borderColor}] px-3.5 py-2.5 text-xs text-[${textColor}] focus:outline-none focus:border-[${primaryColor}] resize-none"></textarea>
+                <textarea name="message" required rows="3" placeholder="Tell us about your occasion, dietary preferences or tasting package..." class="w-full rounded-xl border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--primary)] resize-none"></textarea>
               </div>
 
               <button type="submit" class="btn-primary w-full rounded-xl py-3.5 text-xs sm:text-sm font-bold shadow-sm">
@@ -536,21 +543,21 @@ export function renderStorefrontHtml(
   function renderProjectsGrid(props: any) {
     const projects = props.projects || [];
     return `
-    <section id="projects" class="border-t border-[${borderColor}] bg-white py-16 sm:py-24 px-6">
+    <section id="projects" class="border-t border-[var(--border)] bg-white py-16 sm:py-24 px-6">
       <div class="max-w-6xl mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
           <div>
             <span class="text-xs font-bold uppercase tracking-widest primary-accent">
               ${props.eyebrow || 'Portfolio'}
             </span>
-            <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[${textColor}] mt-1">
+            <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[var(--text)] mt-1">
               ${props.title || 'Selected Architectural Works'}
             </h2>
             ${props.subtitle ? `<p class="text-xs sm:text-sm text-[#646074] mt-1.5">${props.subtitle}</p>` : ''}
           </div>
           <div class="flex gap-2 flex-wrap">
             ${(props.categories || ['All']).map((cat: string, i: number) => `
-              <button onclick="filterCategory(this, '${cat}')" class="category-btn text-xs font-semibold px-3.5 py-1.5 rounded-full border border-[${borderColor}] transition-all ${i === 0 ? 'bg-[${textColor}] text-white' : 'bg-white text-[#646074] hover:bg-[#FAFBFD]'}">
+              <button onclick="filterCategory(this, '${cat}')" class="category-btn text-xs font-semibold px-3.5 py-1.5 rounded-full border border-[var(--border)] transition-all ${i === 0 ? 'bg-[var(--text)] text-white' : 'bg-white text-[#646074] hover:bg-[#FAFBFD]'}">
                 ${cat}
               </button>
             `).join('')}
@@ -559,7 +566,7 @@ export function renderStorefrontHtml(
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
           ${projects.map((p: any) => `
-            <div class="project-item group rounded-3xl overflow-hidden border border-[${borderColor}] bg-white shadow-xs hover:shadow-xl transition-all" data-category="${p.category || 'All'}">
+            <div class="project-item group rounded-3xl overflow-hidden border border-[var(--border)] bg-white shadow-xs hover:shadow-xl transition-all" data-category="${p.category || 'All'}">
               <div class="aspect-[16/10] overflow-hidden bg-[#F2F3FB]">
                 <img src="${p.imageUrl}" alt="${p.title}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
               </div>
@@ -568,7 +575,7 @@ export function renderStorefrontHtml(
                   <span class="font-bold uppercase tracking-wider primary-accent">${p.category}</span>
                   <span>${p.year || '2025'} · ${p.location || ''}</span>
                 </div>
-                <h3 class="font-serif text-xl font-bold text-[${textColor}] mt-1">
+                <h3 class="font-serif text-xl font-bold text-[var(--text)] mt-1">
                   ${p.title}
                 </h3>
                 ${p.description ? `<p class="text-xs sm:text-sm text-[#646074] mt-2 leading-relaxed">${p.description}</p>` : ''}
@@ -583,13 +590,13 @@ export function renderStorefrontHtml(
   function renderTeam(props: any) {
     const members = props.members || [];
     return `
-    <section id="team" class="border-t border-[${borderColor}] bg-[#FAFBFD] py-16 sm:py-24 px-6">
+    <section id="team" class="border-t border-[var(--border)] bg-[#FAFBFD] py-16 sm:py-24 px-6">
       <div class="max-w-6xl mx-auto">
         <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
           <span class="text-xs font-bold uppercase tracking-widest primary-accent">
             ${props.eyebrow || 'The Team'}
           </span>
-          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[${textColor}] mt-1">
+          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[var(--text)] mt-1">
             ${props.title || 'Studio Leadership'}
           </h2>
           ${props.subtitle ? `<p class="text-xs sm:text-sm text-[#646074] mt-2">${props.subtitle}</p>` : ''}
@@ -597,11 +604,11 @@ export function renderStorefrontHtml(
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-8">
           ${members.map((m: any) => `
-            <div class="rounded-3xl border border-[${borderColor}] bg-white p-6 shadow-xs text-center flex flex-col items-center">
-              <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden mb-4 border-2 border-[${borderColor}] shadow-xs">
+            <div class="rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs text-center flex flex-col items-center">
+              <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-full overflow-hidden mb-4 border-2 border-[var(--border)] shadow-xs">
                 <img src="${m.imageUrl}" alt="${m.name}" class="w-full h-full object-cover" />
               </div>
-              <h3 class="font-serif text-lg font-bold text-[${textColor}]">${m.name}</h3>
+              <h3 class="font-serif text-lg font-bold text-[var(--text)]">${m.name}</h3>
               <span class="text-[11px] font-bold uppercase tracking-wider primary-accent mt-0.5">${m.role}</span>
               ${m.bio ? `<p class="text-xs text-[#646074] mt-3 leading-relaxed">${m.bio}</p>` : ''}
             </div>
@@ -614,14 +621,14 @@ export function renderStorefrontHtml(
   function renderPressLogos(props: any) {
     const logos = props.logos || [];
     return `
-    <section class="border-t border-[${borderColor}] bg-white py-14 px-6">
+    <section class="border-t border-[var(--border)] bg-white py-14 px-6">
       <div class="max-w-6xl mx-auto text-center">
         <span class="text-[11px] font-bold uppercase tracking-widest text-[#646074]">
           ${props.title || 'Featured in Global Publications'}
         </span>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-8">
           ${logos.map((l: any) => `
-            <div class="p-6 rounded-2xl border border-[${borderColor}] bg-[#FAFBFD] flex flex-col justify-between">
+            <div class="p-6 rounded-2xl border border-[var(--border)] bg-[#FAFBFD] flex flex-col justify-between">
               <p class="font-serif italic text-xs sm:text-sm text-[#1E1C24] leading-relaxed">"${l.quote || ''}"</p>
               <span class="font-bold text-xs uppercase tracking-wider primary-accent mt-4 block">${l.name}</span>
             </div>
@@ -636,13 +643,13 @@ export function renderStorefrontHtml(
     const budgets = props.budgetRanges || ['$5k – $15k', '$15k – $50k', '$50k+'];
 
     return `
-    <section id="inquiry" class="border-t border-[${borderColor}] bg-white py-16 sm:py-24 px-6">
-      <div class="max-w-3xl mx-auto rounded-3xl border border-[${borderColor}] bg-[#FAFBFD] p-8 sm:p-12 shadow-sm">
+    <section id="inquiry" class="border-t border-[var(--border)] bg-white py-16 sm:py-24 px-6">
+      <div class="max-w-3xl mx-auto rounded-3xl border border-[var(--border)] bg-[#FAFBFD] p-8 sm:p-12 shadow-sm">
         <div class="text-center mb-8">
           <span class="text-xs font-bold uppercase tracking-widest primary-accent">
             ${props.eyebrow || 'Commission & Consultation'}
           </span>
-          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[${textColor}] mt-1">
+          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[var(--text)] mt-1">
             ${props.title || 'Begin a Dialogue'}
           </h2>
           <p class="text-xs sm:text-sm text-[#646074] mt-2">
@@ -655,8 +662,8 @@ export function renderStorefrontHtml(
             <label class="block text-xs font-bold uppercase tracking-wider text-[#646074] mb-2">Scope of Interest</label>
             <div class="flex flex-wrap gap-2">
               ${services.map((svc: string, i: number) => `
-                <label class="flex items-center gap-1.5 text-xs text-[#1E1C24] bg-white border border-[${borderColor}] px-3.5 py-2 rounded-xl cursor-pointer hover:border-[${primaryColor}]">
-                  <input type="radio" name="subject" value="${svc}" ${i === 0 ? 'checked' : ''} class="w-3.5 h-3.5 accent-[${primaryColor}]" />
+                <label class="flex items-center gap-1.5 text-xs text-[#1E1C24] bg-white border border-[var(--border)] px-3.5 py-2 rounded-xl cursor-pointer hover:border-[var(--primary)]">
+                  <input type="radio" name="subject" value="${svc}" ${i === 0 ? 'checked' : ''} class="w-3.5 h-3.5 accent-[var(--primary)]" />
                   <span>${svc}</span>
                 </label>
               `).join('')}
@@ -666,22 +673,22 @@ export function renderStorefrontHtml(
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-[11px] font-bold uppercase tracking-wider text-[#646074] mb-1">Your Full Name *</label>
-              <input type="text" name="name" required placeholder="Full Name" class="w-full rounded-xl border border-[${borderColor}] px-3.5 py-2.5 text-xs text-[${textColor}] focus:outline-none focus:border-[${primaryColor}] bg-white" />
+              <input type="text" name="name" required placeholder="Full Name" class="w-full rounded-xl border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--primary)] bg-white" />
             </div>
             <div>
               <label class="block text-[11px] font-bold uppercase tracking-wider text-[#646074] mb-1">Email Address *</label>
-              <input type="email" name="email" required placeholder="name@example.com" class="w-full rounded-xl border border-[${borderColor}] px-3.5 py-2.5 text-xs text-[${textColor}] focus:outline-none focus:border-[${primaryColor}] bg-white" />
+              <input type="email" name="email" required placeholder="name@example.com" class="w-full rounded-xl border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--primary)] bg-white" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-[11px] font-bold uppercase tracking-wider text-[#646074] mb-1">Phone Number</label>
-              <input type="tel" name="phone" placeholder="+1 (555) 000-0000" class="w-full rounded-xl border border-[${borderColor}] px-3.5 py-2.5 text-xs text-[${textColor}] focus:outline-none focus:border-[${primaryColor}] bg-white" />
+              <input type="tel" name="phone" placeholder="+1 (555) 000-0000" class="w-full rounded-xl border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--primary)] bg-white" />
             </div>
             <div>
               <label class="block text-[11px] font-bold uppercase tracking-wider text-[#646074] mb-1">Anticipated Budget</label>
-              <select name="budget" class="w-full rounded-xl border border-[${borderColor}] px-3.5 py-2.5 text-xs text-[${textColor}] focus:outline-none focus:border-[${primaryColor}] bg-white">
+              <select name="budget" class="w-full rounded-xl border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--primary)] bg-white">
                 ${budgets.map((b: string) => `<option value="${b}">${b}</option>`).join('')}
               </select>
             </div>
@@ -689,7 +696,7 @@ export function renderStorefrontHtml(
 
           <div>
             <label class="block text-[11px] font-bold uppercase tracking-wider text-[#646074] mb-1">Project Details & Location *</label>
-            <textarea name="message" required rows="4" placeholder="Describe the scale, timeline, and aesthetic objectives of your project..." class="w-full rounded-xl border border-[${borderColor}] px-3.5 py-2.5 text-xs text-[${textColor}] focus:outline-none focus:border-[${primaryColor}] bg-white resize-none"></textarea>
+            <textarea name="message" required rows="4" placeholder="Describe the scale, timeline, and aesthetic objectives of your project..." class="w-full rounded-xl border border-[var(--border)] px-3.5 py-2.5 text-xs text-[var(--text)] focus:outline-none focus:border-[var(--primary)] bg-white resize-none"></textarea>
           </div>
 
           <button type="submit" class="btn-primary w-full rounded-xl py-3.5 text-xs sm:text-sm font-bold shadow-md">
@@ -703,7 +710,7 @@ export function renderStorefrontHtml(
   function renderPortfolioGallery(props: any) {
     const photos = props.photos || [];
     return `
-    <section id="portfolio" class="border-t border-[${borderColor}] bg-[#0D0B09] text-white py-16 sm:py-24 px-6">
+    <section id="portfolio" class="border-t border-[var(--border)] bg-[#0D0B09] text-white py-16 sm:py-24 px-6">
       <div class="max-w-6xl mx-auto">
         <div class="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
           <div>
@@ -742,13 +749,13 @@ export function renderStorefrontHtml(
   function renderPackages(props: any) {
     const packages = props.packages || [];
     return `
-    <section id="packages" class="border-t border-[${borderColor}] bg-[#FAFBFD] py-16 sm:py-24 px-6">
+    <section id="packages" class="border-t border-[var(--border)] bg-[#FAFBFD] py-16 sm:py-24 px-6">
       <div class="max-w-6xl mx-auto">
         <div class="text-center max-w-2xl mx-auto mb-12 sm:mb-16">
           <span class="text-xs font-bold uppercase tracking-widest primary-accent">
             ${props.eyebrow || 'Investment'}
           </span>
-          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[${textColor}] mt-1">
+          <h2 class="font-serif text-2xl sm:text-4xl font-bold text-[var(--text)] mt-1">
             ${props.title || 'Commission Collections'}
           </h2>
           ${props.subtitle ? `<p class="text-xs sm:text-sm text-[#646074] mt-2">${props.subtitle}</p>` : ''}
@@ -756,18 +763,18 @@ export function renderStorefrontHtml(
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
           ${packages.map((pkg: any) => `
-            <div class="rounded-3xl border ${pkg.isPopular ? `border-[${primaryColor}] shadow-xl ring-2 ring-[${primaryColor}]` : `border-[${borderColor}] shadow-xs`} bg-white p-8 flex flex-col justify-between relative">
+            <div class="rounded-3xl border ${pkg.isPopular ? `border-[var(--primary)] shadow-xl ring-2 ring-[var(--primary)]` : `border-[var(--border)] shadow-xs`} bg-white p-8 flex flex-col justify-between relative">
               ${pkg.isPopular ? `
                 <span class="absolute -top-3 left-1/2 -translate-x-1/2 btn-primary text-[10px] font-bold uppercase tracking-wider px-3 py-1 rounded-full shadow-xs">
                   Most Requested
                 </span>
               ` : ''}
               <div>
-                <h3 class="font-serif text-xl font-bold text-[${textColor}]">${pkg.name}</h3>
+                <h3 class="font-serif text-xl font-bold text-[var(--text)]">${pkg.name}</h3>
                 ${pkg.tagline ? `<p class="text-xs text-[#646074] mt-1 mb-4 leading-relaxed">${pkg.tagline}</p>` : ''}
                 
-                <div class="my-6 pb-6 border-b border-[${borderColor}]">
-                  <span class="font-serif text-3xl sm:text-4xl font-bold text-[${textColor}]">${pkg.price}</span>
+                <div class="my-6 pb-6 border-b border-[var(--border)]">
+                  <span class="font-serif text-3xl sm:text-4xl font-bold text-[var(--text)]">${pkg.price}</span>
                   ${pkg.duration ? `<span class="text-xs text-[#646074] block mt-1">${pkg.duration}</span>` : ''}
                 </div>
 
@@ -781,7 +788,7 @@ export function renderStorefrontHtml(
                 </ul>
               </div>
 
-              <a href="${pkg.buttonHref || '#inquiry'}" class="w-full text-center py-3 rounded-xl text-xs font-bold transition-all ${pkg.isPopular ? 'btn-primary shadow-md' : `border border-[${borderColor}] hover:bg-[#FAFBFD] text-[${textColor}]`}">
+              <a href="${pkg.buttonHref || '#inquiry'}" class="w-full text-center py-3 rounded-xl text-xs font-bold transition-all ${pkg.isPopular ? 'btn-primary shadow-md' : `border border-[var(--border)] hover:bg-[#FAFBFD] text-[var(--text)]`}">
                 ${pkg.buttonLabel || 'Reserve Collection'}
               </a>
             </div>
@@ -794,14 +801,14 @@ export function renderStorefrontHtml(
   function renderGallery(props: any) {
     const images = props.images || [];
     return `
-    <section id="gallery" class="border-t border-[${borderColor}] bg-white py-16 px-6">
+    <section id="gallery" class="border-t border-[var(--border)] bg-white py-16 px-6">
       <div class="max-w-6xl mx-auto">
-        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[${textColor}] text-center mb-8">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[var(--text)] text-center mb-8">
           ${props.title || 'Visual Journal'}
         </h2>
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
           ${images.map((img: any) => `
-            <div class="rounded-2xl overflow-hidden border border-[${borderColor}] shadow-2xs aspect-[4/3] group relative">
+            <div class="rounded-2xl overflow-hidden border border-[var(--border)] shadow-2xs aspect-[4/3] group relative">
               <img src="${img.url}" alt="${img.alt || ''}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" loading="lazy" />
               ${img.caption ? `<div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4 text-white text-xs font-medium">${img.caption}</div>` : ''}
             </div>
@@ -814,19 +821,19 @@ export function renderStorefrontHtml(
   function renderTestimonials(props: any) {
     const items = props.items || [];
     return `
-    <section class="border-t border-[${borderColor}] bg-[#FAFBFD] py-16 px-6">
+    <section class="border-t border-[var(--border)] bg-[#FAFBFD] py-16 px-6">
       <div class="max-w-5xl mx-auto">
-        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[${textColor}] text-center mb-10">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[var(--text)] text-center mb-10">
           ${props.title || 'Patron Testimonials'}
         </h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
           ${items.map((item: any) => `
-            <div class="rounded-3xl border border-[${borderColor}] bg-white p-6 shadow-xs flex flex-col justify-between">
-              <p class="font-serif italic text-sm text-[${textColor}] leading-relaxed">"${item.quote}"</p>
-              <div class="mt-4 pt-4 border-t border-[${borderColor}] flex items-center gap-3">
+            <div class="rounded-3xl border border-[var(--border)] bg-white p-6 shadow-xs flex flex-col justify-between">
+              <p class="font-serif italic text-sm text-[var(--text)] leading-relaxed">"${item.quote}"</p>
+              <div class="mt-4 pt-4 border-t border-[var(--border)] flex items-center gap-3">
                 ${item.avatarUrl ? `<img src="${item.avatarUrl}" class="w-9 h-9 rounded-full object-cover" />` : ''}
                 <div>
-                  <h4 class="font-bold text-xs text-[${textColor}]">${item.author}</h4>
+                  <h4 class="font-bold text-xs text-[var(--text)]">${item.author}</h4>
                   ${item.role ? `<span class="text-[10px] text-[#646074]">${item.role}</span>` : ''}
                 </div>
               </div>
@@ -839,38 +846,38 @@ export function renderStorefrontHtml(
 
   function renderContact(props: any) {
     return `
-    <section id="contact" class="border-t border-[${borderColor}] bg-[#FAFBFD] py-16 px-6">
+    <section id="contact" class="border-t border-[var(--border)] bg-[#FAFBFD] py-16 px-6">
       <div class="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-8">
         <div>
-          <h2 class="font-serif text-xl sm:text-2xl font-bold text-[${textColor}]">
+          <h2 class="font-serif text-xl sm:text-2xl font-bold text-[var(--text)]">
             ${props.title || 'Visit Us'}
           </h2>
           <p class="text-xs sm:text-sm text-[#646074] mt-1">
             ${props.subtitle || 'We would love to welcome you in person.'}
           </p>
 
-          <div class="mt-6 space-y-3 text-xs text-[${textColor}]">
+          <div class="mt-6 space-y-3 text-xs text-[var(--text)]">
             <div class="flex items-center gap-3">
-              <span class="p-2 rounded-xl bg-white border border-[${borderColor}] primary-accent">📍</span>
+              <span class="p-2 rounded-xl bg-white border border-[var(--border)] primary-accent">📍</span>
               <span>${config.contact?.address || '428 Sutter Street, San Francisco, CA'}</span>
             </div>
             <div class="flex items-center gap-3">
-              <span class="p-2 rounded-xl bg-white border border-[${borderColor}] primary-accent">🕒</span>
+              <span class="p-2 rounded-xl bg-white border border-[var(--border)] primary-accent">🕒</span>
               <span>${config.contact?.hours || 'Mon – Sat: 8:00 AM – 7:00 PM'}</span>
             </div>
             <div class="flex items-center gap-3">
-              <span class="p-2 rounded-xl bg-white border border-[${borderColor}] primary-accent">✉️</span>
+              <span class="p-2 rounded-xl bg-white border border-[var(--border)] primary-accent">✉️</span>
               <span>${config.contact?.email || 'concierge@' + slug + '.com'}</span>
             </div>
           </div>
         </div>
 
-        <div class="bg-white rounded-3xl border border-[${borderColor}] p-6 shadow-xs space-y-3">
-          <h3 class="font-bold text-sm text-[${textColor}]">Send an Inquiry</h3>
+        <div class="bg-white rounded-3xl border border-[var(--border)] p-6 shadow-xs space-y-3">
+          <h3 class="font-bold text-sm text-[var(--text)]">Send an Inquiry</h3>
           <form onsubmit="submitStoreInquiry(event, this)" class="space-y-3">
-            <input type="text" name="name" required placeholder="Your Name" class="w-full rounded-xl border border-[${borderColor}] px-3 py-2 text-xs text-[${textColor}] focus:outline-none" />
-            <input type="email" name="email" required placeholder="Email Address" class="w-full rounded-xl border border-[${borderColor}] px-3 py-2 text-xs text-[${textColor}] focus:outline-none" />
-            <textarea name="message" required rows="3" placeholder="Message or Special Order..." class="w-full rounded-xl border border-[${borderColor}] px-3 py-2 text-xs text-[${textColor}] focus:outline-none resize-none"></textarea>
+            <input type="text" name="name" required placeholder="Your Name" class="w-full rounded-xl border border-[var(--border)] px-3 py-2 text-xs text-[var(--text)] focus:outline-none" />
+            <input type="email" name="email" required placeholder="Email Address" class="w-full rounded-xl border border-[var(--border)] px-3 py-2 text-xs text-[var(--text)] focus:outline-none" />
+            <textarea name="message" required rows="3" placeholder="Message or Special Order..." class="w-full rounded-xl border border-[var(--border)] px-3 py-2 text-xs text-[var(--text)] focus:outline-none resize-none"></textarea>
             <button type="submit" class="btn-primary w-full rounded-xl py-2.5 text-xs font-semibold shadow-xs">
               Send Message
             </button>
@@ -882,7 +889,7 @@ export function renderStorefrontHtml(
 
   function renderRichText(props: any) {
     return `
-    <section class="border-t border-[${borderColor}] bg-white py-16 px-6">
+    <section class="border-t border-[var(--border)] bg-white py-16 px-6">
       <div class="max-w-3xl mx-auto text-${props.alignment || 'center'} prose">
         <div class="text-sm sm:text-base text-[#646074] leading-relaxed whitespace-pre-line">
           ${props.content || ''}
@@ -968,8 +975,13 @@ export function renderStorefrontHtml(
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Cinzel:wght@400;600;700&family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=DM+Serif+Display:ital@0;1&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="${cleanApiBase ? `${cleanApiBase}/storefront.css` : '/storefront.css'}" />
   <style>
+    /* Theme colours. Classes use these variables (e.g. text-[var(--text)]) because the
+       precompiled storefront.css cannot contain classes built from each site's own colours. */
     :root {
       --primary: ${primaryColor};
+      --text: ${textColor};
+      --border: ${borderColor};
+      --bg: ${bgColor};
     }
     body {
       font-family: '${theme.fontSans || 'Plus Jakarta Sans'}', sans-serif;
@@ -1013,14 +1025,14 @@ export function renderStorefrontHtml(
   </div>` : ''}
 
   <!-- Header Navigation -->
-  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[${borderColor}] px-6 py-4 shadow-xs">
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[var(--border)] px-6 py-4 shadow-xs">
     <div class="max-w-6xl mx-auto flex items-center justify-between">
-      <a href="#" class="font-serif text-2xl font-bold tracking-tight text-[${textColor}] flex items-center">
+      <a href="#" class="font-serif text-2xl font-bold tracking-tight text-[var(--text)] flex items-center">
         ${logoMarkup}
       </a>
 
       <nav class="hidden md:flex items-center gap-8 text-xs font-medium text-[#646074]">
-        ${navLinks.map((l: any) => `<a href="${l.href}" class="hover:text-[${primaryColor}] transition-colors">${l.label}</a>`).join('')}
+        ${navLinks.map((l: any) => `<a href="${l.href}" class="hover:text-[var(--primary)] transition-colors">${l.label}</a>`).join('')}
       </nav>
 
       <div class="flex items-center gap-4">
@@ -1044,10 +1056,10 @@ export function renderStorefrontHtml(
   </main>
 
   <!-- Storefront Footer -->
-  <footer class="border-t border-[${borderColor}] bg-white py-12 px-6 text-xs text-[#646074]">
+  <footer class="border-t border-[var(--border)] bg-white py-12 px-6 text-xs text-[#646074]">
     <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6">
       <div>
-        <p class="font-serif text-base font-bold text-[${textColor}] mb-1">${config.siteName || siteName}</p>
+        <p class="font-serif text-base font-bold text-[var(--text)] mb-1">${config.siteName || siteName}</p>
         <span>${config.footer?.text || `© ${new Date().getFullYear()} ${siteName}. All rights reserved.`}</span>
       </div>
       <div class="flex flex-wrap gap-4 text-xs">
@@ -1055,7 +1067,7 @@ export function renderStorefrontHtml(
           { id: '1', label: 'Shipping & Inquiries', href: '#' },
           { id: '2', label: 'Terms & Care', href: '#' },
           { id: '3', label: 'Privacy', href: '#' }
-        ]).map((fl: any) => `<a href="${fl.href}" class="hover:text-[${primaryColor}]">${fl.label}</a>`).join('')}
+        ]).map((fl: any) => `<a href="${fl.href}" class="hover:text-[var(--primary)]">${fl.label}</a>`).join('')}
         <span class="font-semibold primary-accent">Powered by Nexsite</span>
       </div>
     </div>
@@ -1075,25 +1087,25 @@ export function renderStorefrontHtml(
   <!-- Cart Drawer -->
   <div id="cartOverlay" class="fixed inset-0 bg-black/40 z-50 hidden opacity-0 transition-opacity duration-300 backdrop-blur-sm" onclick="toggleCart()"></div>
   <div id="cartDrawer" class="fixed top-0 right-0 h-full w-full sm:w-[400px] bg-white z-50 transform translate-x-full transition-transform duration-300 shadow-2xl flex flex-col">
-    <div class="flex items-center justify-between p-6 border-b border-[${borderColor}]">
-      <h2 class="font-serif text-xl font-bold text-[${textColor}]">Shopping Bag</h2>
-      <button onclick="toggleCart()" class="text-[#646074] hover:text-[${textColor}]">
+    <div class="flex items-center justify-between p-6 border-b border-[var(--border)]">
+      <h2 class="font-serif text-xl font-bold text-[var(--text)]">Shopping Bag</h2>
+      <button onclick="toggleCart()" class="text-[#646074] hover:text-[var(--text)]">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
       </button>
     </div>
     <div id="cartItems" class="flex-1 overflow-y-auto p-6 space-y-6">
       <!-- Items will be injected here -->
     </div>
-    <div class="p-6 border-t border-[${borderColor}] bg-[#FAFBFD] space-y-4">
+    <div class="p-6 border-t border-[var(--border)] bg-[#FAFBFD] space-y-4">
       <div class="flex justify-between text-sm text-[#646074]">
         <span>Subtotal</span>
-        <span id="cartSubtotal" class="font-medium text-[${textColor}]">$0.00</span>
+        <span id="cartSubtotal" class="font-medium text-[var(--text)]">$0.00</span>
       </div>
       <div class="flex justify-between text-sm text-[#646074]">
         <span>Shipping</span>
         <span>Calculated at Checkout</span>
       </div>
-      <div class="flex justify-between text-base font-bold text-[${textColor}] pt-2 border-t border-[${borderColor}]">
+      <div class="flex justify-between text-base font-bold text-[var(--text)] pt-2 border-t border-[var(--border)]">
         <span>Total</span>
         <span id="cartTotal">$0.00</span>
       </div>
@@ -1108,31 +1120,31 @@ export function renderStorefrontHtml(
   <div id="checkoutOverlay" class="fixed inset-0 bg-[#FAFBFD] z-[60] hidden opacity-0 transition-opacity duration-300 overflow-y-auto">
     <div class="max-w-3xl mx-auto py-12 px-6">
       <div class="flex items-center justify-between mb-8">
-        <h1 class="font-serif text-3xl font-bold text-[${textColor}]">Secure Checkout</h1>
-        <button onclick="toggleCheckout(false)" class="text-[#646074] hover:text-[${textColor}]">
+        <h1 class="font-serif text-3xl font-bold text-[var(--text)]">Secure Checkout</h1>
+        <button onclick="toggleCheckout(false)" class="text-[#646074] hover:text-[var(--text)]">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
       </div>
 
       <div id="checkoutStep1" class="space-y-8">
-        <div class="bg-white p-6 rounded-3xl border border-[${borderColor}] shadow-xs space-y-4">
-          <h3 class="font-bold text-[${textColor}]">Contact Information</h3>
-          <input id="chkEmail" type="email" placeholder="Email Address" class="w-full rounded-xl border border-[${borderColor}] px-4 py-2.5 text-sm focus:outline-none focus:border-[${primaryColor}]" required />
-          <input id="chkPhone" type="tel" placeholder="Phone Number" class="w-full rounded-xl border border-[${borderColor}] px-4 py-2.5 text-sm focus:outline-none focus:border-[${primaryColor}]" required />
+        <div class="bg-white p-6 rounded-3xl border border-[var(--border)] shadow-xs space-y-4">
+          <h3 class="font-bold text-[var(--text)]">Contact Information</h3>
+          <input id="chkEmail" type="email" placeholder="Email Address" class="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--primary)]" required />
+          <input id="chkPhone" type="tel" placeholder="Phone Number" class="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--primary)]" required />
         </div>
 
-        <div class="bg-white p-6 rounded-3xl border border-[${borderColor}] shadow-xs space-y-4">
-          <h3 class="font-bold text-[${textColor}]">Shipping Address</h3>
-          <input id="chkName" type="text" placeholder="Full Name" class="w-full rounded-xl border border-[${borderColor}] px-4 py-2.5 text-sm focus:outline-none focus:border-[${primaryColor}]" required />
-          <input id="chkLine1" type="text" placeholder="Address Line 1" class="w-full rounded-xl border border-[${borderColor}] px-4 py-2.5 text-sm focus:outline-none focus:border-[${primaryColor}]" required />
-          <input id="chkLine2" type="text" placeholder="Address Line 2 (Optional)" class="w-full rounded-xl border border-[${borderColor}] px-4 py-2.5 text-sm focus:outline-none focus:border-[${primaryColor}]" />
+        <div class="bg-white p-6 rounded-3xl border border-[var(--border)] shadow-xs space-y-4">
+          <h3 class="font-bold text-[var(--text)]">Shipping Address</h3>
+          <input id="chkName" type="text" placeholder="Full Name" class="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--primary)]" required />
+          <input id="chkLine1" type="text" placeholder="Address Line 1" class="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--primary)]" required />
+          <input id="chkLine2" type="text" placeholder="Address Line 2 (Optional)" class="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--primary)]" />
           <div class="grid grid-cols-2 gap-4">
-            <input id="chkCity" type="text" placeholder="City" class="w-full rounded-xl border border-[${borderColor}] px-4 py-2.5 text-sm focus:outline-none focus:border-[${primaryColor}]" required />
-            <input id="chkState" type="text" placeholder="State/Province" class="w-full rounded-xl border border-[${borderColor}] px-4 py-2.5 text-sm focus:outline-none focus:border-[${primaryColor}]" required />
+            <input id="chkCity" type="text" placeholder="City" class="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--primary)]" required />
+            <input id="chkState" type="text" placeholder="State/Province" class="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--primary)]" required />
           </div>
           <div class="grid grid-cols-2 gap-4">
-            <input id="chkPin" type="text" placeholder="ZIP/Postal Code" class="w-full rounded-xl border border-[${borderColor}] px-4 py-2.5 text-sm focus:outline-none focus:border-[${primaryColor}]" required />
-            <input id="chkCountry" type="text" placeholder="Country" value="US" class="w-full rounded-xl border border-[${borderColor}] px-4 py-2.5 text-sm focus:outline-none focus:border-[${primaryColor}]" required />
+            <input id="chkPin" type="text" placeholder="ZIP/Postal Code" class="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--primary)]" required />
+            <input id="chkCountry" type="text" placeholder="Country" value="US" class="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm focus:outline-none focus:border-[var(--primary)]" required />
           </div>
         </div>
 
@@ -1142,18 +1154,18 @@ export function renderStorefrontHtml(
       </div>
 
       <div id="checkoutStep2" class="space-y-8 hidden">
-        <div class="bg-white p-6 rounded-3xl border border-[${borderColor}] shadow-xs space-y-4">
-          <h3 class="font-bold text-[${textColor}]">Shipping Method</h3>
-          <label class="flex items-center gap-3 p-4 border border-[${primaryColor}] rounded-xl cursor-pointer primary-bg-tint">
-            <input type="radio" name="shippingMethod" value="standard" checked class="w-4 h-4 accent-[${primaryColor}]" />
+        <div class="bg-white p-6 rounded-3xl border border-[var(--border)] shadow-xs space-y-4">
+          <h3 class="font-bold text-[var(--text)]">Shipping Method</h3>
+          <label class="flex items-center gap-3 p-4 border border-[var(--primary)] rounded-xl cursor-pointer primary-bg-tint">
+            <input type="radio" name="shippingMethod" value="standard" checked class="w-4 h-4 accent-[var(--primary)]" />
             <div class="flex-1">
               <div class="font-bold text-sm">Standard Insured Delivery</div>
               <div class="text-xs text-[#646074]">3-5 Business Days</div>
             </div>
             <div class="font-bold text-sm">$0.00</div>
           </label>
-          <label class="flex items-center gap-3 p-4 border border-[${borderColor}] rounded-xl cursor-pointer">
-            <input type="radio" name="shippingMethod" value="express" class="w-4 h-4 accent-[${primaryColor}]" />
+          <label class="flex items-center gap-3 p-4 border border-[var(--border)] rounded-xl cursor-pointer">
+            <input type="radio" name="shippingMethod" value="express" class="w-4 h-4 accent-[var(--primary)]" />
             <div class="flex-1">
               <div class="font-bold text-sm">Express Priority Courier</div>
               <div class="text-xs text-[#646074]">1-2 Business Days</div>
@@ -1162,22 +1174,22 @@ export function renderStorefrontHtml(
           </label>
         </div>
         <div class="flex gap-4">
-          <button onclick="goToStep1()" class="w-1/3 rounded-xl border border-[${borderColor}] py-4 text-sm font-bold text-[#646074]">Back</button>
+          <button onclick="goToStep1()" class="w-1/3 rounded-xl border border-[var(--border)] py-4 text-sm font-bold text-[#646074]">Back</button>
           <button onclick="goToStep3()" class="btn-primary flex-1 rounded-xl py-4 text-sm font-bold shadow-md">Continue to Payment</button>
         </div>
       </div>
 
       <div id="checkoutStep3" class="space-y-8 hidden">
-        <div class="bg-white p-6 rounded-3xl border border-[${borderColor}] shadow-xs space-y-4">
-          <h3 class="font-bold text-[${textColor}]">Payment Method</h3>
-          <label class="flex items-center gap-3 p-4 border border-[${primaryColor}] rounded-xl cursor-pointer primary-bg-tint">
-            <input type="radio" name="paymentMethod" value="COD" checked class="w-4 h-4 accent-[${primaryColor}]" />
+        <div class="bg-white p-6 rounded-3xl border border-[var(--border)] shadow-xs space-y-4">
+          <h3 class="font-bold text-[var(--text)]">Payment Method</h3>
+          <label class="flex items-center gap-3 p-4 border border-[var(--primary)] rounded-xl cursor-pointer primary-bg-tint">
+            <input type="radio" name="paymentMethod" value="COD" checked class="w-4 h-4 accent-[var(--primary)]" />
             <div class="flex-1">
               <div class="font-bold text-sm">Cash on Delivery / Pay on Collection</div>
               <div class="text-xs text-[#646074]">Pay when your allocation arrives safely at your door</div>
             </div>
           </label>
-          <label class="flex items-center gap-3 p-4 border border-[${borderColor}] rounded-xl cursor-pointer opacity-60">
+          <label class="flex items-center gap-3 p-4 border border-[var(--border)] rounded-xl cursor-pointer opacity-60">
             <input type="radio" name="paymentMethod" value="CARD" disabled class="w-4 h-4" />
             <div class="flex-1">
               <div class="font-bold text-sm">Credit Card (Stripe Test Mode)</div>
@@ -1186,20 +1198,20 @@ export function renderStorefrontHtml(
           </label>
         </div>
 
-        <div class="bg-[#F2F3FB] p-6 rounded-3xl border border-[${borderColor}]">
-          <h3 class="font-bold text-[${textColor}] mb-4">Order Summary</h3>
+        <div class="bg-[#F2F3FB] p-6 rounded-3xl border border-[var(--border)]">
+          <h3 class="font-bold text-[var(--text)] mb-4">Order Summary</h3>
           <div class="space-y-2 text-sm text-[#646074]">
             <div class="flex justify-between"><span>Subtotal</span><span id="summarySubtotal">$0.00</span></div>
             <div class="flex justify-between"><span>Shipping</span><span id="summaryShipping">$0.00</span></div>
             <div class="flex justify-between"><span>Tax</span><span id="summaryTax">$0.00</span></div>
-            <div class="flex justify-between pt-2 border-t border-[${borderColor}] font-bold text-[${textColor}] text-base">
+            <div class="flex justify-between pt-2 border-t border-[var(--border)] font-bold text-[var(--text)] text-base">
               <span>Total</span><span id="summaryTotal">$0.00</span>
             </div>
           </div>
         </div>
 
         <div class="flex gap-4">
-          <button onclick="goToStep2()" class="w-1/3 rounded-xl border border-[${borderColor}] py-4 text-sm font-bold text-[#646074]">Back</button>
+          <button onclick="goToStep2()" class="w-1/3 rounded-xl border border-[var(--border)] py-4 text-sm font-bold text-[#646074]">Back</button>
           <button onclick="placeOrder()" id="placeOrderBtn" class="btn-primary flex-1 rounded-xl py-4 text-sm font-bold shadow-md">Place Order</button>
         </div>
       </div>
@@ -1208,8 +1220,8 @@ export function renderStorefrontHtml(
         <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto text-green-600">
           <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
         </div>
-        <h2 class="font-serif text-3xl font-bold text-[${textColor}]">Order Confirmed</h2>
-        <p class="text-[#646074]">Thank you for your patronage. Your order number is <span id="successOrderNumber" class="font-bold text-[${textColor}]"></span>.</p>
+        <h2 class="font-serif text-3xl font-bold text-[var(--text)]">Order Confirmed</h2>
+        <p class="text-[#646074]">Thank you for your patronage. Your order number is <span id="successOrderNumber" class="font-bold text-[var(--text)]"></span>.</p>
         <button onclick="window.location.reload()" class="btn-primary px-8 py-3.5 rounded-xl text-sm font-bold shadow-md inline-block">Return to Store</button>
       </div>
 
@@ -1259,11 +1271,11 @@ export function renderStorefrontHtml(
     // ─── Filtering ────────────────────────────────────────────────────────────
     function filterCategory(btn, category) {
       document.querySelectorAll('.category-btn').forEach(b => {
-        b.classList.remove('bg-[${textColor}]', 'text-white');
+        b.classList.remove('bg-[var(--text)]', 'text-white');
         b.classList.add('bg-white', 'text-[#646074]');
       });
       btn.classList.remove('bg-white', 'text-[#646074]');
-      btn.classList.add('bg-[${textColor}]', 'text-white');
+      btn.classList.add('bg-[var(--text)]', 'text-white');
 
       document.querySelectorAll('.project-item').forEach(item => {
         if (category === 'All' || item.getAttribute('data-category') === category) {
@@ -1435,18 +1447,18 @@ export function renderStorefrontHtml(
             <div class="flex-1 flex flex-col justify-between">
               <div>
                 <div class="flex justify-between items-start">
-                  <h4 class="font-serif text-sm font-bold text-[${textColor}] line-clamp-1">\${item.name}</h4>
-                  <button onclick="updateQuantity('\${item.id}', -999)" class="text-[#646074] hover:text-[${primaryColor}]">
+                  <h4 class="font-serif text-sm font-bold text-[var(--text)] line-clamp-1">\${item.name}</h4>
+                  <button onclick="updateQuantity('\${item.id}', -999)" class="text-[#646074] hover:text-[var(--primary)]">
                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                   </button>
                 </div>
                 <p class="text-xs font-semibold text-[#646074] mt-1">$\${item.price}</p>
               </div>
               <div class="flex items-center gap-3 mt-2">
-                <div class="flex items-center border border-[${borderColor}] rounded-lg">
-                  <button onclick="updateQuantity('\${item.id}', -1)" class="px-2 py-1 text-[#646074] hover:text-[${textColor}] transition-colors">-</button>
+                <div class="flex items-center border border-[var(--border)] rounded-lg">
+                  <button onclick="updateQuantity('\${item.id}', -1)" class="px-2 py-1 text-[#646074] hover:text-[var(--text)] transition-colors">-</button>
                   <span class="text-xs font-semibold px-2 min-w-[24px] text-center">\${item.quantity}</span>
-                  <button onclick="updateQuantity('\${item.id}', 1)" class="px-2 py-1 text-[#646074] hover:text-[${textColor}] transition-colors">+</button>
+                  <button onclick="updateQuantity('\${item.id}', 1)" class="px-2 py-1 text-[#646074] hover:text-[var(--text)] transition-colors">+</button>
                 </div>
               </div>
             </div>

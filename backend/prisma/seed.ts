@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import {
   FASHION_CONFIG,
@@ -12,6 +12,7 @@ import {
 import type { SiteConfig } from '../src/utils/siteConfig.js';
 
 const prisma = new PrismaClient();
+const json = (value: unknown) => value as Prisma.InputJsonValue;
 
 async function main() {
   console.log('🌱 Seeding Verdant database with full multi-template catalogue...');
@@ -52,8 +53,8 @@ async function main() {
       category: 'Fashion & Lifestyle',
       description: 'Minimalist editorial storefront with high-character serif typography and terracotta accents.',
       popularity: 'Most Popular',
-      palette: JSON.stringify(['#F2F3FB', '#FFFFFF', '#EAEBFA', '#AF4418', '#1E1C24']),
-      defaultConfig: JSON.stringify(FASHION_CONFIG),
+      palette: json(['#F2F3FB', '#FFFFFF', '#EAEBFA', '#AF4418', '#1E1C24']),
+      defaultConfig: json(FASHION_CONFIG),
       previewImageUrl: 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80',
     },
   });
@@ -65,8 +66,8 @@ async function main() {
       category: 'Home & Ceramics',
       description: 'Warm earth tones, quiet spacing and tactile storytelling for artisan ceramic studios.',
       popularity: 'Trending',
-      palette: JSON.stringify(['#F9F6F2', '#E8E0D8', '#D4C9BE', '#6B5B4E', '#1E1C24']),
-      defaultConfig: JSON.stringify(CERAMICS_CONFIG),
+      palette: json(['#F9F6F2', '#E8E0D8', '#D4C9BE', '#6B5B4E', '#1E1C24']),
+      defaultConfig: json(CERAMICS_CONFIG),
       previewImageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80',
     },
   });
@@ -78,8 +79,8 @@ async function main() {
       category: 'Design & Architecture',
       description: 'Periwinkle grid and smooth transitions for creative studios and architect folios.',
       popularity: 'Staff Pick',
-      palette: JSON.stringify(['#F2F3FB', '#EAEBFA', '#DCE0F5', '#1E1C24', '#AF4418']),
-      defaultConfig: JSON.stringify(PORTFOLIO_CONFIG),
+      palette: json(['#F2F3FB', '#EAEBFA', '#DCE0F5', '#1E1C24', '#AF4418']),
+      defaultConfig: json(PORTFOLIO_CONFIG),
       previewImageUrl: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
     },
   });
@@ -91,8 +92,8 @@ async function main() {
       category: 'Winery & Vineyard',
       description: 'Earthy romantic vineyard layout with cellar allocations, tasting hours table and reservation flow.',
       popularity: 'New Release',
-      palette: JSON.stringify(['#3D1C1C', '#F5EEE8', '#C9A87C', '#2A1212', '#FFFFFF']),
-      defaultConfig: JSON.stringify(WINERY_CONFIG),
+      palette: json(['#3D1C1C', '#F5EEE8', '#C9A87C', '#2A1212', '#FFFFFF']),
+      defaultConfig: json(WINERY_CONFIG),
       previewImageUrl: 'https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=800&q=80',
     },
   });
@@ -104,8 +105,8 @@ async function main() {
       category: 'Artisanal Bakery & Cafe',
       description: 'Warm auburn & oat palette with 36-hour sourdough timeline, morning bread drops and pre-order counter.',
       popularity: 'Staff Pick',
-      palette: JSON.stringify(['#F7F3EE', '#8B3A1A', '#E8C89A', '#1A1816', '#FFFFFF']),
-      defaultConfig: JSON.stringify(BAKERY_CONFIG),
+      palette: json(['#F7F3EE', '#8B3A1A', '#E8C89A', '#1A1816', '#FFFFFF']),
+      defaultConfig: json(BAKERY_CONFIG),
       previewImageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
     },
   });
@@ -117,8 +118,8 @@ async function main() {
       category: 'Luxury Interior & Architecture',
       description: 'Quiet European luxury, generous proportion, residential project archives and consultation booking.',
       popularity: 'Trending',
-      palette: JSON.stringify(['#F2EDE8', '#1A1816', '#C4854A', '#E8DDD4', '#FFFFFF']),
-      defaultConfig: JSON.stringify(INTERIOR_CONFIG),
+      palette: json(['#F2EDE8', '#1A1816', '#C4854A', '#E8DDD4', '#FFFFFF']),
+      defaultConfig: json(INTERIOR_CONFIG),
       previewImageUrl: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
     },
   });
@@ -130,8 +131,8 @@ async function main() {
       category: 'Fine Art & Editorial Photography',
       description: 'Intimate dark editorial canvas, medium-format masonry folio, lightbox and collection commission tiers.',
       popularity: 'Featured',
-      palette: JSON.stringify(['#0D0B09', '#F5F2EE', '#C9B99A', '#1C1917', '#FFFFFF']),
-      defaultConfig: JSON.stringify(PHOTOGRAPHY_CONFIG),
+      palette: json(['#0D0B09', '#F5F2EE', '#C9B99A', '#1C1917', '#FFFFFF']),
+      defaultConfig: json(PHOTOGRAPHY_CONFIG),
       previewImageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
     },
   });
@@ -147,7 +148,7 @@ async function main() {
         monthlyPrice: 0,
         yearlyPrice: 0,
         isPopular: false,
-        features: JSON.stringify([
+        features: json([
           '1 Live Storefront with custom subdomain',
           'Up to 15 Products with photo gallery',
           'Standard Checkout & COD support',
@@ -169,7 +170,7 @@ async function main() {
         monthlyPrice: 29,
         yearlyPrice: 24,
         isPopular: true,
-        features: JSON.stringify([
+        features: json([
           'Unlimited Live Storefronts & Subdomains',
           'Unlimited Products, Inventory & Categories',
           'Custom Domain Support (.com, .store, etc.)',
@@ -193,7 +194,7 @@ async function main() {
         monthlyPrice: 79,
         yearlyPrice: 65,
         isPopular: false,
-        features: JSON.stringify([
+        features: json([
           'Everything in Studio Pro',
           'Multi-team member collaboration (up to 10)',
           'Custom webhook integrations & automated exports',
@@ -249,7 +250,7 @@ async function main() {
       slug: 'aurelia-boutique',
       category: 'Fashion & Lifestyle',
       status: 'draft',
-      draftConfig: JSON.stringify(aureliaConfig),
+      draftConfig: json(aureliaConfig),
       publishedConfig: '{}',
     },
   });
@@ -264,7 +265,7 @@ async function main() {
       stockQty: 12,
       status: 'active',
       sortOrder: 0,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80',
           filename: 'earthen-trench.jpg',
@@ -282,7 +283,7 @@ async function main() {
       stockQty: 8,
       status: 'active',
       sortOrder: 1,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?auto=format&fit=crop&w=800&q=80',
           filename: 'lavender-dress.jpg',
@@ -300,7 +301,7 @@ async function main() {
       stockQty: 20,
       status: 'active',
       sortOrder: 2,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1509631179647-0177331693ae?auto=format&fit=crop&w=800&q=80',
           filename: 'oat-trouser.jpg',
@@ -318,7 +319,7 @@ async function main() {
       stockQty: 5,
       status: 'active',
       sortOrder: 3,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=800&q=80',
           filename: 'terracotta-blazer.jpg',
@@ -336,7 +337,7 @@ async function main() {
       stockQty: 30,
       status: 'active',
       sortOrder: 4,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1601924994987-69e26d50dc26?auto=format&fit=crop&w=800&q=80',
           filename: 'atelier-scarf.jpg',
@@ -354,7 +355,7 @@ async function main() {
       stockQty: 0,
       status: 'hidden',
       sortOrder: 5,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1598554747436-c9293d6a588f?auto=format&fit=crop&w=800&q=80',
           filename: 'mineral-shirt.jpg',
@@ -379,8 +380,8 @@ async function main() {
       category: 'Winery & Vineyard',
       status: 'published',
       publishedAt: new Date(),
-      draftConfig: JSON.stringify(WINERY_CONFIG),
-      publishedConfig: JSON.stringify(WINERY_CONFIG),
+      draftConfig: json(WINERY_CONFIG),
+      publishedConfig: json(WINERY_CONFIG),
     },
   });
 
@@ -394,7 +395,7 @@ async function main() {
       stockQty: 18,
       status: 'active',
       sortOrder: 0,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=800&q=80',
           filename: 'clos-vougeot.jpg',
@@ -412,7 +413,7 @@ async function main() {
       stockQty: 24,
       status: 'active',
       sortOrder: 1,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1584916201218-f4242ceb4809?auto=format&fit=crop&w=800&q=80',
           filename: 'meursault.jpg',
@@ -430,7 +431,7 @@ async function main() {
       stockQty: 36,
       status: 'active',
       sortOrder: 2,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1558001373-4b9345df57d3?auto=format&fit=crop&w=800&q=80',
           filename: 'cote-de-nuits.jpg',
@@ -448,7 +449,7 @@ async function main() {
       stockQty: 8,
       status: 'active',
       sortOrder: 3,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=800&q=80',
           filename: 'cuvee-heritage.jpg',
@@ -466,7 +467,7 @@ async function main() {
       stockQty: 40,
       status: 'active',
       sortOrder: 4,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&w=800&q=80',
           filename: 'olive-oil.jpg',
@@ -484,7 +485,7 @@ async function main() {
       stockQty: 4,
       status: 'active',
       sortOrder: 5,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1566754436893-98224ee05be3?auto=format&fit=crop&w=800&q=80',
           filename: 'cellar-case.jpg',
@@ -509,8 +510,8 @@ async function main() {
       category: 'Artisanal Bakery & Cafe',
       status: 'published',
       publishedAt: new Date(),
-      draftConfig: JSON.stringify(BAKERY_CONFIG),
-      publishedConfig: JSON.stringify(BAKERY_CONFIG),
+      draftConfig: json(BAKERY_CONFIG),
+      publishedConfig: json(BAKERY_CONFIG),
     },
   });
 
@@ -524,7 +525,7 @@ async function main() {
       stockQty: 30,
       status: 'active',
       sortOrder: 0,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1589367920969-ab8e050bbb04?auto=format&fit=crop&w=800&q=80',
           filename: 'country-sourdough.jpg',
@@ -542,7 +543,7 @@ async function main() {
       stockQty: 20,
       status: 'active',
       sortOrder: 1,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1586444248902-2f64eddc13df?auto=format&fit=crop&w=800&q=80',
           filename: 'seeded-einkorn.jpg',
@@ -560,7 +561,7 @@ async function main() {
       stockQty: 40,
       status: 'active',
       sortOrder: 2,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1549931319-a545dcf3bc73?auto=format&fit=crop&w=800&q=80',
           filename: 'baguette.jpg',
@@ -578,7 +579,7 @@ async function main() {
       stockQty: 25,
       status: 'active',
       sortOrder: 3,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
           filename: 'morning-bun.jpg',
@@ -596,7 +597,7 @@ async function main() {
       stockQty: 30,
       status: 'active',
       sortOrder: 4,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=800&q=80',
           filename: 'croissant.jpg',
@@ -614,7 +615,7 @@ async function main() {
       stockQty: 15,
       status: 'active',
       sortOrder: 5,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1574085733277-851d9d856a3a?auto=format&fit=crop&w=800&q=80',
           filename: 'cranberry-pecan.jpg',
@@ -639,8 +640,8 @@ async function main() {
       category: 'Luxury Interior & Architecture',
       status: 'published',
       publishedAt: new Date(),
-      draftConfig: JSON.stringify(INTERIOR_CONFIG),
-      publishedConfig: JSON.stringify(INTERIOR_CONFIG),
+      draftConfig: json(INTERIOR_CONFIG),
+      publishedConfig: json(INTERIOR_CONFIG),
     },
   });
 
@@ -654,7 +655,7 @@ async function main() {
       stockQty: 5,
       status: 'active',
       sortOrder: 0,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
           filename: 'discovery.jpg',
@@ -672,7 +673,7 @@ async function main() {
       stockQty: 3,
       status: 'active',
       sortOrder: 1,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1618221195710-dd6b41faaea6?auto=format&fit=crop&w=800&q=80',
           filename: 'blueprint.jpg',
@@ -690,7 +691,7 @@ async function main() {
       stockQty: 2,
       status: 'active',
       sortOrder: 2,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1616486338812-3dadae4b4ace?auto=format&fit=crop&w=800&q=80',
           filename: 'travertine-table.jpg',
@@ -715,8 +716,8 @@ async function main() {
       category: 'Fine Art & Editorial Photography',
       status: 'published',
       publishedAt: new Date(),
-      draftConfig: JSON.stringify(PHOTOGRAPHY_CONFIG),
-      publishedConfig: JSON.stringify(PHOTOGRAPHY_CONFIG),
+      draftConfig: json(PHOTOGRAPHY_CONFIG),
+      publishedConfig: json(PHOTOGRAPHY_CONFIG),
     },
   });
 
@@ -730,7 +731,7 @@ async function main() {
       stockQty: 10,
       status: 'active',
       sortOrder: 0,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
           filename: 'editorial-session.jpg',
@@ -748,7 +749,7 @@ async function main() {
       stockQty: 8,
       status: 'active',
       sortOrder: 1,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1519741497674-611481863552?auto=format&fit=crop&w=800&q=80',
           filename: 'wedding-collection.jpg',
@@ -766,7 +767,7 @@ async function main() {
       stockQty: 15,
       status: 'active',
       sortOrder: 2,
-      images: JSON.stringify([
+      images: json([
         {
           url: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=800&q=80',
           filename: 'art-monograph.jpg',
