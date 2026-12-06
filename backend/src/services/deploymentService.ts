@@ -150,8 +150,26 @@ export async function deploySiteToVercel(params: {
     throw new AppError('Vercel deployment timed out before reaching READY state.', 504);
   }
 
+  // Prefer the project's own production domain (<project>.vercel.app). The team-scoped
+  // aliases and deployment URLs sit behind Vercel's deployment protection by default,
+  // so visitors would be sent to a Vercel login page instead of the storefront.
+  const productionHost = `${projectName}.vercel.app`;
+  const readAliases = (data: any): string[] =>
+    Array.isArray(data?.alias) ? data.alias.map((a: unknown) => String(a).toLowerCase()) : [];
+  let aliases = readAliases(finalData);
+  // Aliases are attached shortly after the deployment turns READY; wait for the production one.
+  for (let attempt = 0; !aliases.includes(productionHost) && attempt < 10; attempt++) {
+    await sleep(1500);
+    const aliasRes = await fetch(`${VERCEL_API}/v13/deployments/${encodeURIComponent(deploymentId)}${query}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!aliasRes.ok) break;
+    finalData = await aliasRes.json();
+    aliases = readAliases(finalData);
+  }
   const candidateHost =
-    (Array.isArray(finalData?.alias) && finalData.alias[0]) ||
+    aliases.find((a) => a === productionHost) ||
+    aliases[0] ||
     finalData?.url ||
     createData?.url;
   if (!candidateHost || /localhost|127\.0\.0\.1/i.test(String(candidateHost))) {
@@ -161,8 +179,14 @@ export async function deploySiteToVercel(params: {
   const publicUrl = formatHttpsUrl(String(candidateHost));
 
   // Verify the deployed public URL actually serves HTTP 200 before marking published.
-  const verifyRes = await fetch(publicUrl, { method: 'GET', redirect: 'follow' });
-  if (!verifyRes.ok) {
+  // Redirects are not followed: a protected URL redirects to a Vercel login page, which
+  // would otherwise look like a success. A new alias can take a few seconds to resolve.
+  let verifyRes = await fetch(publicUrl, { method: 'GET', redirect: 'manual' });
+  for (let attempt = 0; verifyRes.status !== 200 && attempt < 10; attempt++) {
+    await sleep(2000);
+    verifyRes = await fetch(publicUrl, { method: 'GET', redirect: 'manual' });
+  }
+  if (verifyRes.status !== 200) {
     throw new AppError(
       `Deployed URL (${publicUrl}) returned HTTP ${verifyRes.status} during verification.`,
       502
