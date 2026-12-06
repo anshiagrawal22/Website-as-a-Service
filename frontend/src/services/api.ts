@@ -16,7 +16,19 @@ export interface PricingPlan {
   sortOrder: number;
 }
 
-const rawBase = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+export interface Inquiry {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  subject: string | null;
+  message: string;
+  metadata: string | null;
+  status: 'new' | 'read' | 'replied' | 'resolved' | 'archived';
+  createdAt: string;
+}
+
+const rawBase =(import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
 const BASE = rawBase ? (rawBase.endsWith('/api') ? rawBase : `${rawBase}/api`) : '/api';
 
 export class ApiError extends Error {
@@ -45,9 +57,8 @@ class ApiService {
     return `${BASE}/sites/public/${encodeURIComponent(slug)}`;
   }
 
-  getTemplatePreviewUrl(slug: string): string {
-    const backendBase = rawBase.replace(/\/api$/, '');
-    return `${backendBase}/s/${encodeURIComponent(slug)}`;
+  getTemplatePreviewUrl(templateId: string): string {
+    return `${BASE}/templates/${encodeURIComponent(templateId)}/preview`;
   }
 
   private async request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
@@ -79,6 +90,11 @@ class ApiService {
       } catch {
         throw new ApiError(res.ok ? 'The server returned an invalid response.' : this.statusMessage(res.status), res.status);
       }
+    }
+    if (res.status === 401 && this.token) {
+      // Session expired or token revoked: sign out everywhere and let the app show the login screen
+      this.setToken(null);
+      if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('auth:expired'));
     }
     if (!res.ok) {
       throw new ApiError(typeof data?.message === 'string' ? data.message : this.statusMessage(res.status), res.status);
@@ -143,6 +159,17 @@ class ApiService {
       method: 'PUT',
       body: JSON.stringify({ status }),
     })).order;
+  }
+
+  async getInquiries(slug: string): Promise<Inquiry[]> {
+    return (await this.request<{ success: boolean; inquiries: Inquiry[] }>(`/store/${encodeURIComponent(slug)}/inquiries`)).inquiries;
+  }
+
+  async updateInquiryStatus(slug: string, inquiryId: string, status: Inquiry['status']): Promise<Inquiry> {
+    return (await this.request<{ success: boolean; inquiry: Inquiry }>(`/store/${encodeURIComponent(slug)}/inquiries/${encodeURIComponent(inquiryId)}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    })).inquiry;
   }
 
   async createCheckout(slug: string, payload: {

@@ -19,7 +19,7 @@ export async function uploadAsset(req: AuthRequest, res: Response, next: NextFun
       if (!site) throw new AppError('Site not found or access denied.', 404);
     }
 
-    const filename = generateFilename(req.file.originalname, String(prefix));
+    const filename = generateFilename(req.file.originalname, String(prefix), req.file.mimetype);
     const url = await storage.save(filename, req.file.buffer, req.file.mimetype);
     const publicUrl = storage.publicUrl(filename, req);
 

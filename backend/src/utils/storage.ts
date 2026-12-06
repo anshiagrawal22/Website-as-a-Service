@@ -70,7 +70,14 @@ export const storage: StorageAdapter = localStorageAdapter;
 import multer from 'multer';
 import { AppError } from '../middlewares/errorHandler.js';
 
-const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml']);
+// SVG is excluded on purpose: SVG files can contain scripts that would run on our origin.
+const MIME_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
+const ALLOWED_MIME = new Set(Object.keys(MIME_EXTENSIONS));
 const MAX_FILE_SIZE = parseInt(process.env.MAX_UPLOAD_BYTES || '5242880', 10); // 5 MB default
 
 /** Multer instance with memory storage so we can pass the buffer to the adapter */
@@ -81,14 +88,16 @@ export const upload = multer({
     if (ALLOWED_MIME.has(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new AppError(`File type "${file.mimetype}" is not allowed. Use JPEG, PNG, or WEBP.`, 400));
+      cb(new AppError(`File type "${file.mimetype}" is not allowed. Use JPEG, PNG, WEBP or GIF.`, 400));
     }
   },
 });
 
 /** Generate a unique filename for an upload */
-export function generateFilename(originalname: string, prefix = 'asset'): string {
-  const ext = path.extname(originalname).toLowerCase() || '.jpg';
+export function generateFilename(originalname: string, prefix = 'asset', mimetype?: string): string {
+  // Prefer the extension implied by the validated MIME type over the client-supplied name
+  const ext = (mimetype && MIME_EXTENSIONS[mimetype]) || path.extname(originalname).toLowerCase() || '.jpg';
   const unique = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-  return `${prefix}-${unique}${ext}`;
+  const safePrefix = String(prefix).toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 20) || 'asset';
+  return `${safePrefix}-${unique}${ext}`;
 }

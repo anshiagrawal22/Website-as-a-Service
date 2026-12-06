@@ -56,6 +56,19 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
+  // When the API reports an expired session, return to the sign-in screen
+  useEffect(() => {
+    const handleExpired = () => {
+      setEditingProject(null);
+      setProjects([]);
+      setAuthRequired(true);
+      setActiveNav('Home');
+      setAuthError('Your session has expired. Please sign in again.');
+    };
+    window.addEventListener('auth:expired', handleExpired);
+    return () => window.removeEventListener('auth:expired', handleExpired);
+  }, []);
+
   // Load public templates and authenticated, user-scoped workspace data.
   useEffect(() => {
     let mounted = true;
@@ -115,6 +128,7 @@ export default function App() {
 
   const handleSignOut = () => {
     api.setToken(null);
+    setEditingProject(null);
     setProjects([]);
     setAuthRequired(true);
     setAuthError('');

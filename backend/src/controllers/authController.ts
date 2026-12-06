@@ -12,6 +12,12 @@ export async function register(req: Request, res: Response, next: NextFunction):
     if (!name || !email || !password) {
       throw new AppError('Please provide name, email, and password.', 400);
     }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim())) {
+      throw new AppError('Please provide a valid email address.', 400);
+    }
+    if (String(password).length < 8) {
+      throw new AppError('Password must be at least 8 characters long.', 400);
+    }
 
     const existingUser = await prisma.user.findUnique({
       where: { email: email.toLowerCase().trim() },

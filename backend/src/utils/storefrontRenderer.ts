@@ -198,8 +198,8 @@ export function renderStorefrontHtml(
 
             <div class="mt-5 pt-3.5 border-t border-[${borderColor}] flex items-center justify-between">
               <div class="flex items-baseline gap-2">
-                <span class="text-sm sm:text-base font-bold text-[${textColor}]">$${item.price}</span>
-                ${item.discountPrice ? `<span class="text-xs line-through text-[#646074]">$${item.discountPrice}</span>` : ''}
+                <span class="text-sm sm:text-base font-bold text-[${textColor}]">$${item.discountPrice ?? item.price}</span>
+                ${item.discountPrice != null ? `<span class="text-xs line-through text-[#646074]">$${item.price}</span>` : ''}
               </div>
               ${item.stockQty > 0 ? `
               <button onclick="addToBag('${item.id}')" class="btn-primary rounded-xl px-4 py-2 text-xs font-bold shadow-xs">
@@ -1165,7 +1165,7 @@ export function renderStorefrontHtml(
     const PRODUCTS = ${JSON.stringify(products.map(p => ({
       id: p.id,
       name: p.name,
-      price: p.discountPrice || p.price,
+      price: p.discountPrice ?? p.price,
       stockQty: p.stockQty || 0,
       image: getProductImage(p)
     })))};

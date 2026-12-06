@@ -153,10 +153,14 @@ export async function createProject(req: AuthRequest, res: Response, next: NextF
       slug = `${baseSlug}-${counter++}`;
     }
 
+    // Start from the chosen template's own default configuration
+    const chosenTemplateId = templateId || activeTemplate || 'boutique-chic';
+    const template = await prisma.template.findUnique({ where: { id: chosenTemplateId } });
+    const baseConfig = template ? parseConfig(template.defaultConfig) : (FASHION_CONFIG as SiteConfig);
     const startConfig: SiteConfig = {
-      ...(FASHION_CONFIG as SiteConfig),
+      ...baseConfig,
       siteName: name,
-      tagline: businessInfo?.description || 'Effortless silhouettes crafted with intention.',
+      tagline: businessInfo?.description || baseConfig.tagline || '',
     };
     if (category) (startConfig as any).category = category;
     if (primaryColor) {
@@ -168,7 +172,7 @@ export async function createProject(req: AuthRequest, res: Response, next: NextF
         userId,
         name: name.trim(),
         slug,
-        templateId: templateId || activeTemplate || 'boutique-chic',
+        templateId: template ? chosenTemplateId : 'boutique-chic',
         status: 'draft',
         draftConfig: JSON.stringify(startConfig),
         publishedConfig: '{}',
@@ -231,9 +235,10 @@ export async function updateProject(req: AuthRequest, res: Response, next: NextF
 
     const updated = await prisma.site.update({
       where: { id: site.id },
+      // Status is deliberately not editable here: going live must go through Publish,
+      // which copies the draft into the published configuration and saves a version.
       data: {
         name: site.name,
-        status: body.status || site.status,
         draftConfig: JSON.stringify(draft),
       },
       include: {
@@ -331,6 +336,14 @@ export async function publishProject(req: AuthRequest, res: Response, next: Next
       where: { OR: [{ id }, { slug: id }], userId: authenticatedUserId(req) },
     });
     if (!site) throw new AppError(`Project '${id}' not found.`, 404);
+
+    await prisma.siteVersion.create({
+      data: {
+        siteId: site.id,
+        label: `Published ${new Date().toLocaleDateString()}`,
+        configSnapshot: site.draftConfig,
+      },
+    });
 
     const updated = await prisma.site.update({
       where: { id: site.id },

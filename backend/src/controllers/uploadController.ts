@@ -9,7 +9,16 @@ import { AuthRequest } from '../middlewares/auth.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const uploadsDir = path.resolve(__dirname, '../../uploads');
+const uploadsDir = process.env.UPLOADS_DIR
+  ? path.resolve(process.env.UPLOADS_DIR)
+  : path.resolve(__dirname, '../../uploads');
+
+const LOGO_EXTENSIONS: Record<string, string> = {
+  'image/jpeg': '.jpg',
+  'image/png': '.png',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+};
 
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
@@ -20,7 +29,7 @@ const storage = multer.diskStorage({
     cb(null, uploadsDir);
   },
   filename: (_req, file, cb) => {
-    const ext = path.extname(file.originalname);
+    const ext = LOGO_EXTENSIONS[file.mimetype] || '.png';
     const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`;
     cb(null, `logo-${uniqueSuffix}${ext}`);
   },
@@ -30,13 +39,14 @@ export const upload = multer({
   storage,
   limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
   fileFilter: (_req, file, cb) => {
-    const allowed = /jpeg|jpg|png|webp|svg|gif/;
+    // SVG is not accepted because it can carry scripts
+    const allowed = /^\.(jpeg|jpg|png|webp|gif)$/;
     const ext = allowed.test(path.extname(file.originalname).toLowerCase());
-    const mime = allowed.test(file.mimetype);
+    const mime = Boolean(LOGO_EXTENSIONS[file.mimetype]);
     if (ext && mime) {
       cb(null, true);
     } else {
-      cb(new AppError('Only image files (JPEG, PNG, WEBP, SVG, GIF) are allowed.', 400));
+      cb(new AppError('Only image files (JPEG, PNG, WEBP, GIF) are allowed.', 400));
     }
   },
 });

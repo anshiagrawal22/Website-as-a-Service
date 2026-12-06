@@ -18,8 +18,20 @@ export function errorHandler(
 ): void {
   console.error('[API Error]:', err);
 
-  const statusCode = err.statusCode || (res.statusCode !== 200 ? res.statusCode : 500);
-  const message = err.message || 'Internal Server Error';
+  let statusCode = err.statusCode || (res.statusCode !== 200 ? res.statusCode : 500);
+  let message = err.message || 'Internal Server Error';
+
+  // Multer upload errors (file too large, too many files, unexpected field)
+  if (err.name === 'MulterError') {
+    statusCode = err.code === 'LIMIT_FILE_SIZE' ? 413 : 400;
+    message = err.code === 'LIMIT_FILE_SIZE' ? 'File is too large. Maximum size is 5 MB.' : err.message;
+  }
+
+  // Prisma: record to update or delete was not found
+  if (err.code === 'P2025') {
+    statusCode = 404;
+    message = 'The requested record could not be found.';
+  }
 
   res.status(statusCode).json({
     success: false,

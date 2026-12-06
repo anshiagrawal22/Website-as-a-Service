@@ -98,6 +98,22 @@ export async function getProduct(req: AuthRequest, res: Response, next: NextFunc
 
 // ─── Create product ───────────────────────────────────────────────────────────
 
+function validateProductNumbers({ price, discountPrice, stockQty }: { price?: any; discountPrice?: any; stockQty?: any }) {
+  const p = parseFloat(price);
+  if (price !== undefined && (isNaN(p) || p < 0)) {
+    throw new AppError('Price must be a positive number.', 400);
+  }
+  if (discountPrice !== undefined && discountPrice !== null && discountPrice !== '') {
+    const d = parseFloat(discountPrice);
+    if (isNaN(d) || d < 0) throw new AppError('Discount price must be a positive number.', 400);
+    if (!isNaN(p) && d >= p) throw new AppError('Discount price must be lower than the regular price.', 400);
+  }
+  if (stockQty !== undefined && stockQty !== null && stockQty !== '') {
+    const s = Number(stockQty);
+    if (!Number.isInteger(s) || s < 0) throw new AppError('Stock quantity must be a whole number of 0 or more.', 400);
+  }
+}
+
 export async function createProduct(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     if (!req.user) throw new AppError('Authentication required.', 401);
@@ -109,6 +125,7 @@ export async function createProduct(req: AuthRequest, res: Response, next: NextF
     if (price === undefined || price === null || isNaN(parseFloat(price))) {
       throw new AppError('A valid price is required.', 400);
     }
+    validateProductNumbers({ price, discountPrice, stockQty });
 
     // Find current max sortOrder
     const last = await prisma.product.findFirst({ where: { siteId: site.id }, orderBy: { sortOrder: 'desc' } });
@@ -144,12 +161,14 @@ export async function updateProduct(req: AuthRequest, res: Response, next: NextF
     if (!existing) throw new AppError('Product not found.', 404);
 
     const { name, description, price, discountPrice, category, stockQty, status } = req.body;
+    if (name !== undefined && !String(name).trim()) throw new AppError('Product name is required.', 400);
+    validateProductNumbers({ price: price ?? existing.price, discountPrice, stockQty });
 
     const data: any = {};
     if (name !== undefined) data.name = String(name).trim().slice(0, 200);
     if (description !== undefined) data.description = String(description).slice(0, 2000);
     if (price !== undefined) data.price = parseFloat(price);
-    if (discountPrice !== undefined) data.discountPrice = discountPrice !== '' ? parseFloat(discountPrice) : null;
+    if (discountPrice !== undefined) data.discountPrice = discountPrice !== '' && discountPrice !== null ? parseFloat(discountPrice) : null;
     if (category !== undefined) data.category = String(category).slice(0, 100);
     if (stockQty !== undefined) data.stockQty = parseInt(stockQty, 10);
     if (status !== undefined) data.status = status === 'hidden' ? 'hidden' : 'active';
@@ -220,7 +239,7 @@ export async function handleProductImageUpload(req: AuthRequest, res: Response, 
     const newImages: ProductImage[] = [];
 
     for (const file of files) {
-      const filename = generateFilename(file.originalname, 'product');
+      const filename = generateFilename(file.originalname, 'product', file.mimetype);
       const url = await storage.save(filename, file.buffer, file.mimetype);
       newImages.push({
         url,

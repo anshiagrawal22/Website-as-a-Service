@@ -266,11 +266,19 @@ export async function applyTemplate(req: AuthRequest, res: Response, next: NextF
 
     const newConfig = parseSiteConfig(tpl.defaultConfig);
     const existingConfig = parseSiteConfig(site.draftConfig);
-    // Preserve: siteName, logoUrl, contact, socials, custom content
+    // Preserve the business's own information; only layout and styling come from the template
     newConfig.siteName = existingConfig.siteName || site.name;
     if (existingConfig.logoUrl) newConfig.logoUrl = existingConfig.logoUrl;
-    if (existingConfig.contact?.email) newConfig.contact = existingConfig.contact;
-    if (existingConfig.socials?.instagram) newConfig.socials = existingConfig.socials;
+    if (existingConfig.tagline) newConfig.tagline = existingConfig.tagline;
+    if (existingConfig.contact && Object.values(existingConfig.contact).some(Boolean)) {
+      newConfig.contact = { ...newConfig.contact, ...existingConfig.contact };
+    }
+    if (existingConfig.socials && Object.values(existingConfig.socials).some(Boolean)) {
+      newConfig.socials = { ...newConfig.socials, ...existingConfig.socials };
+    }
+    for (const key of ['category', 'businessDetails', 'businessPreferences', 'setupSteps']) {
+      if ((existingConfig as any)[key] !== undefined) (newConfig as any)[key] = (existingConfig as any)[key];
+    }
 
     const updated = await prisma.site.update({
       where: { id: site.id },

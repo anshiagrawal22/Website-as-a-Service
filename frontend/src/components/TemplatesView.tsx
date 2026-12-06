@@ -195,7 +195,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
               {/* Action Buttons */}
               <div className="mt-6 pt-4 border-t border-[#DCE0F5] flex items-center justify-between gap-2">
                 <a
-                  href={api.getTemplatePreviewUrl(previewMeta.previewSlug)}
+                  href={api.getTemplatePreviewUrl(tpl.id)}
                   target="_blank"
                   rel="noreferrer"
                   className="text-xs font-semibold text-[#646074] hover:text-[#AF4418] flex items-center gap-1 transition-colors"
@@ -277,7 +277,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
 
             <div className="pt-4 border-t border-[#DCE0F5] flex items-center justify-between">
               <a
-                href={api.getTemplatePreviewUrl(TEMPLATE_PREVIEWS[previewingTemplate.id]?.previewSlug || previewingTemplate.id)}
+                href={api.getTemplatePreviewUrl(previewingTemplate.id)}
                 target="_blank"
                 rel="noreferrer"
                 className="text-xs font-semibold text-[#AF4418] hover:underline flex items-center gap-1.5"

@@ -117,11 +117,11 @@ export const ProductManagerModal: React.FC<ProductManagerModalProps> = ({
 
       if (isCreatingNew) {
         let created = await api.createProduct(siteId, payload);
-        onProductsUpdated([created, ...products]);
+        onProductsUpdated([...products, created]);
         if (pendingImageFiles.length > 0) {
           try {
             created = await api.uploadProductImages(siteId, created.id, pendingImageFiles);
-            onProductsUpdated([created, ...products]);
+            onProductsUpdated([...products, created]);
           } catch (error) {
             alert(error instanceof Error ? error.message : 'Product saved, but its images could not be uploaded.');
           }
@@ -166,6 +166,24 @@ export const ProductManagerModal: React.FC<ProductManagerModalProps> = ({
       onProductsUpdated(nextProducts);
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to update product status.');
+    }
+  };
+
+  // Reordering is only offered on the full, unfiltered list so positions are unambiguous
+  const canReorder = !searchQuery && selectedCategory === 'All' && products.length > 1;
+
+  const handleMoveProduct = async (index: number, direction: -1 | 1) => {
+    const target = index + direction;
+    if (target < 0 || target >= products.length) return;
+    const previous = products;
+    const next = [...products];
+    [next[index], next[target]] = [next[target], next[index]];
+    onProductsUpdated(next);
+    try {
+      await api.reorderProducts(siteId, next.map((p) => p.id));
+    } catch (err) {
+      onProductsUpdated(previous);
+      alert(err instanceof Error ? err.message : 'Failed to reorder products.');
     }
   };
 
@@ -613,7 +631,7 @@ export const ProductManagerModal: React.FC<ProductManagerModalProps> = ({
                 </div>
               ) : (
                 <div className="grid grid-cols-1 divide-y divide-[#DCE0F5] border border-[#DCE0F5] rounded-2xl overflow-hidden bg-white">
-                  {filteredProducts.map((p) => {
+                  {filteredProducts.map((p, index) => {
                     const mainImg = p.images?.[0]?.url || 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80';
                     return (
                       <div
@@ -644,11 +662,13 @@ export const ProductManagerModal: React.FC<ProductManagerModalProps> = ({
                               </button>
                             </div>
                             <div className="flex items-center gap-3 text-xs text-[#646074] mt-0.5">
-                              <span className="font-medium text-[#1E1C24]">${p.price}</span>
-                              {p.discountPrice && (
-                                <span className="line-through text-red-500 text-[11px]">
-                                  ${p.discountPrice}
-                                </span>
+                              {p.discountPrice != null ? (
+                                <>
+                                  <span className="font-medium text-[#AF4418]">${p.discountPrice}</span>
+                                  <span className="line-through text-[11px]">${p.price}</span>
+                                </>
+                              ) : (
+                                <span className="font-medium text-[#1E1C24]">${p.price}</span>
                               )}
                               <span>·</span>
                               <span>{p.category}</span>
@@ -659,6 +679,30 @@ export const ProductManagerModal: React.FC<ProductManagerModalProps> = ({
                         </div>
 
                         <div className="flex items-center gap-2">
+                          {canReorder && (
+                            <div className="flex flex-col">
+                              <button
+                                type="button"
+                                onClick={() => handleMoveProduct(index, -1)}
+                                disabled={index === 0}
+                                className="px-1.5 text-[10px] leading-4 text-[#646074] hover:text-[#1E1C24] disabled:opacity-30 disabled:cursor-not-allowed"
+                                title="Move up"
+                                aria-label={`Move ${p.name} up`}
+                              >
+                                ▲
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMoveProduct(index, 1)}
+                                disabled={index === products.length - 1}
+                                className="px-1.5 text-[10px] leading-4 text-[#646074] hover:text-[#1E1C24] disabled:opacity-30 disabled:cursor-not-allowed"
+                                title="Move down"
+                                aria-label={`Move ${p.name} down`}
+                              >
+                                ▼
+                              </button>
+                            </div>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleStartEdit(p)}

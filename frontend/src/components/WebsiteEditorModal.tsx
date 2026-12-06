@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { WebsiteProject, SiteConfig, Product, DEFAULT_THEME } from '../types.ts';
-import { api } from '../services/api.ts';
+import { api, type Inquiry } from '../services/api.ts';
 import { ProductManagerModal } from './ProductManagerModal.tsx';
 import { StyledSelect } from './StyledSelect.tsx';
 import {
@@ -47,7 +47,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
 
   // Responsive device view
   const [device, setDevice] = useState<'desktop' | 'tablet' | 'mobile'>('desktop');
-  const [activeTab, setActiveTab] = useState<'content' | 'layout' | 'design' | 'setup' | 'orders'>('content');
+  const [activeTab, setActiveTab] = useState<'content' | 'layout' | 'design' | 'setup' | 'orders' | 'inquiries'>('content');
 
   // Core SiteConfig state
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => {
@@ -182,6 +182,10 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
   const [storeOrders, setStoreOrders] = useState<any[]>([]);
   const [isFetchingOrders, setIsFetchingOrders] = useState(false);
   const [ordersError, setOrdersError] = useState('');
+  const [inquiries, setInquiries] = useState<Inquiry[]>([]);
+  const [isFetchingInquiries, setIsFetchingInquiries] = useState(false);
+  const [inquiriesError, setInquiriesError] = useState('');
+  const [activeTemplate, setActiveTemplate] = useState(project.activeTemplate || 'boutique-chic');
   const [editorError, setEditorError] = useState('');
 
   // Fetch real site config, products, and version history from backend
@@ -254,6 +258,82 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
       ...prev,
       sections: prev.sections.map((s) => (s.id === idOrType || s.type === idOrType ? { ...s, visible } : s)),
     }));
+  };
+
+  const moveSection = (index: number, direction: -1 | 1) => {
+    setSiteConfig((prev) => {
+      const sections = [...(prev.sections || [])];
+      const target = index + direction;
+      if (target < 0 || target >= sections.length) return prev;
+      [sections[index], sections[target]] = [sections[target], sections[index]];
+      return { ...prev, sections };
+    });
+  };
+
+  // Navigation menu helpers
+  const updateNavLink = (id: string, field: 'label' | 'href', value: string) => {
+    setSiteConfig((prev) => ({
+      ...prev,
+      navLinks: (prev.navLinks || []).map((link) => (link.id === id ? { ...link, [field]: value } : link)),
+    }));
+  };
+
+  const addNavLink = () => {
+    setSiteConfig((prev) => ({
+      ...prev,
+      navLinks: [...(prev.navLinks || []), { id: `nav-${Date.now()}`, label: 'New Link', href: '#' }],
+    }));
+  };
+
+  const removeNavLink = (id: string) => {
+    setSiteConfig((prev) => ({ ...prev, navLinks: (prev.navLinks || []).filter((link) => link.id !== id) }));
+  };
+
+  const moveNavLink = (index: number, direction: -1 | 1) => {
+    setSiteConfig((prev) => {
+      const navLinks = [...(prev.navLinks || [])];
+      const target = index + direction;
+      if (target < 0 || target >= navLinks.length) return prev;
+      [navLinks[index], navLinks[target]] = [navLinks[target], navLinks[index]];
+      return { ...prev, navLinks };
+    });
+  };
+
+  // Switching template: save unsaved edits first so the version snapshot includes them
+  const handleTemplateChange = async (tplId: string) => {
+    setEditorError('');
+    try {
+      await api.saveSiteConfig(siteId, { ...siteConfig, setupSteps });
+      await api.applyTemplate(siteId, tplId);
+      const [updated, v] = await Promise.all([api.getSiteConfig(siteId), api.getVersions(siteId)]);
+      if (updated?.draftConfig) setSiteConfig(updated.draftConfig);
+      setVersions(v);
+      setActiveTemplate(tplId);
+    } catch (err) {
+      setEditorError(err instanceof Error ? err.message : 'Unable to apply this template.');
+    }
+  };
+
+  // Inquiries submitted through the public website
+  const loadInquiries = async () => {
+    setIsFetchingInquiries(true);
+    setInquiriesError('');
+    try {
+      setInquiries(await api.getInquiries(urlSlug));
+    } catch (err) {
+      setInquiriesError(err instanceof Error ? err.message : 'Unable to load inquiries.');
+    } finally {
+      setIsFetchingInquiries(false);
+    }
+  };
+
+  const handleInquiryStatus = async (inquiryId: string, status: Inquiry['status']) => {
+    try {
+      const updated = await api.updateInquiryStatus(urlSlug, inquiryId, status);
+      setInquiries((prev) => prev.map((inq) => (inq.id === inquiryId ? updated : inq)));
+    } catch (err) {
+      setInquiriesError(err instanceof Error ? err.message : 'Unable to update the inquiry.');
+    }
   };
 
   // Color & Theme helpers
@@ -554,18 +634,22 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
         {/* Left Control Drawer */}
         <div className="w-80 sm:w-92 border-r border-[#DCE0F5] bg-[#FFFFFF] p-4 overflow-y-auto hidden lg:block shrink-0 shadow-inner">
           
-          {/* Tab Navigation: Content | Layout | Design | Setup | Orders */}
-          <div className="grid grid-cols-5 gap-1 rounded-2xl border border-[#DCE0F5] bg-[#F2F3FB] p-1 mb-5">
+          {/* Tab Navigation: Content | Layout | Design | Setup | Orders | Inquiries */}
+          <div className="grid grid-cols-3 gap-1 rounded-2xl border border-[#DCE0F5] bg-[#F2F3FB] p-1 mb-5">
             {[
               { id: 'content', label: 'Content' },
               { id: 'layout', label: 'Layout' },
               { id: 'design', label: 'Design' },
               { id: 'setup', label: 'Setup' },
               { id: 'orders', label: 'Orders' },
+              { id: 'inquiries', label: 'Inquiries' },
             ].map((t) => (
               <button
                 key={t.id}
-                onClick={() => setActiveTab(t.id as any)}
+                onClick={() => {
+                  setActiveTab(t.id as any);
+                  if (t.id === 'inquiries') loadInquiries();
+                }}
                 className={`py-1.5 text-[11px] font-semibold rounded-xl transition-colors whitespace-nowrap text-center ${
                   activeTab === t.id
                     ? 'bg-[#AF4418] text-[#FFFFFF] shadow-xs font-bold'
@@ -824,17 +908,8 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
                   Active Template
                 </label>
                 <select
-                  value={project.activeTemplate || 'boutique-chic'}
-                  onChange={async (e) => {
-                    const tplId = e.target.value;
-                    try {
-                      await api.applyTemplate(siteId, tplId);
-                      const updated = await api.getSiteConfig(siteId);
-                      if (updated?.draftConfig) setSiteConfig(updated.draftConfig);
-                    } catch (err) {
-                      setEditorError(err instanceof Error ? err.message : 'Unable to apply this template.');
-                    }
-                  }}
+                  value={activeTemplate}
+                  onChange={(e) => handleTemplateChange(e.target.value)}
                   className="w-full rounded-xl border border-[#DCE0F5] bg-white py-2 px-3 text-xs font-semibold text-[#1E1C24] cursor-pointer"
                 >
                   <option value="boutique-chic">L'Atelier Studio (Fashion & Lifestyle)</option>
@@ -869,34 +944,113 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
                         </span>
                         <span className="text-xs font-medium text-[#1E1C24] line-clamp-1">{label}</span>
                       </div>
-                      <input
-                        type="checkbox"
-                        checked={sec.visible !== false}
-                        onChange={(e) => toggleSectionVisibility(sec.id || sec.type, e.target.checked)}
-                        className="h-4 w-4 rounded border-[#DCE0F5] text-[#AF4418] focus:ring-[#AF4418] accent-[#AF4418] cursor-pointer"
-                      />
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={(e) => { e.preventDefault(); moveSection(idx, -1); }}
+                          disabled={idx === 0}
+                          className="h-6 w-6 rounded-lg border border-[#DCE0F5] text-xs text-[#646074] hover:text-[#AF4418] disabled:opacity-30"
+                          title="Move section up"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => { e.preventDefault(); moveSection(idx, 1); }}
+                          disabled={idx === (siteConfig.sections || []).length - 1}
+                          className="h-6 w-6 rounded-lg border border-[#DCE0F5] text-xs text-[#646074] hover:text-[#AF4418] disabled:opacity-30"
+                          title="Move section down"
+                        >
+                          ↓
+                        </button>
+                        <input
+                          type="checkbox"
+                          checked={sec.visible !== false}
+                          onChange={(e) => toggleSectionVisibility(sec.id || sec.type, e.target.checked)}
+                          className="h-4 w-4 rounded border-[#DCE0F5] text-[#AF4418] focus:ring-[#AF4418] accent-[#AF4418] cursor-pointer"
+                        />
+                      </div>
                     </label>
                   );
                 })}
               </div>
 
-              {/* Subdomain URL Slug */}
+              {/* Navigation Menu Editor */}
+              <div className="rounded-2xl border border-[#DCE0F5] bg-white p-3.5 space-y-2 shadow-2xs">
+                <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1E1C24] mb-1">
+                  Navigation Menu
+                </label>
+                {(siteConfig.navLinks || []).length === 0 && (
+                  <p className="text-[11px] text-[#646074]">No menu links yet.</p>
+                )}
+                {(siteConfig.navLinks || []).map((link, idx) => (
+                  <div key={link.id || idx} className="rounded-xl border border-[#DCE0F5] p-2 space-y-1.5">
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={link.label}
+                        onChange={(e) => updateNavLink(link.id, 'label', e.target.value)}
+                        placeholder="Label"
+                        aria-label="Menu link label"
+                        className="w-full rounded-lg border border-[#DCE0F5] px-2 py-1 text-xs text-[#1E1C24] focus:outline-none focus:ring-2 focus:ring-[#AF4418]"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => moveNavLink(idx, -1)}
+                        disabled={idx === 0}
+                        className="h-6 w-6 shrink-0 rounded-lg border border-[#DCE0F5] text-xs text-[#646074] hover:text-[#AF4418] disabled:opacity-30"
+                        title="Move link up"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveNavLink(idx, 1)}
+                        disabled={idx === (siteConfig.navLinks || []).length - 1}
+                        className="h-6 w-6 shrink-0 rounded-lg border border-[#DCE0F5] text-xs text-[#646074] hover:text-[#AF4418] disabled:opacity-30"
+                        title="Move link down"
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeNavLink(link.id)}
+                        className="h-6 w-6 shrink-0 flex items-center justify-center rounded-lg border border-[#DCE0F5] text-[#646074] hover:text-red-600"
+                        title="Remove link"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={link.href}
+                      onChange={(e) => updateNavLink(link.id, 'href', e.target.value)}
+                      placeholder="#section or https://…"
+                      aria-label="Menu link target"
+                      className="w-full rounded-lg border border-[#DCE0F5] px-2 py-1 text-[11px] font-mono text-[#646074] focus:outline-none focus:ring-2 focus:ring-[#AF4418]"
+                    />
+                  </div>
+                ))}
+                <button
+                  type="button"
+                  onClick={addNavLink}
+                  className="w-full rounded-xl border border-dashed border-[#DCE0F5] py-2 text-xs font-semibold text-[#AF4418] hover:bg-[#F2F3FB]"
+                >
+                  + Add menu link
+                </button>
+              </div>
+
+              {/* Public Website Address */}
               <div className="rounded-2xl border border-[#DCE0F5] bg-white p-3.5 space-y-2 shadow-2xs">
                 <label className="block text-[10px] font-bold uppercase tracking-wider text-[#1E1C24]">
-                  Website URL Slug
+                  Website Address
                 </label>
-                <div className="flex items-center rounded-xl border border-[#DCE0F5] bg-[#FFFFFF] px-2.5 py-1.5 focus-within:ring-2 focus-within:ring-[#AF4418]">
-                  <span className="text-xs font-mono text-[#646074] select-none">/site/</span>
-                  <input
-                    type="text"
-                    value={urlSlug}
-                    onChange={(e) => setUrlSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))}
-                    className="w-full bg-transparent px-1 text-xs font-mono font-semibold text-[#1E1C24] focus:outline-none"
-                    placeholder="aurelia-boutique"
-                  />
+                <div className="flex items-center rounded-xl border border-[#DCE0F5] bg-[#F2F3FB] px-2.5 py-1.5">
+                  <span className="text-xs font-mono text-[#646074] select-none">/s/</span>
+                  <span className="px-1 text-xs font-mono font-semibold text-[#1E1C24]">{urlSlug}</span>
                 </div>
                 <p className="text-[11px] text-[#646074]">
-                  Live URL: <code className="text-[#AF4418]">{urlSlug}.verdant.site</code>
+                  This unique address is created with your website and is used once you publish.
                 </p>
               </div>
 
@@ -1322,16 +1476,18 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
                           }}
                           className={`text-[10px] font-bold px-2.5 py-1 rounded-full border outline-none cursor-pointer ${
                             order.status === 'pending' ? 'bg-orange-50 text-orange-600 border-orange-200' :
-                            order.status === 'processing' ? 'bg-blue-50 text-blue-600 border-blue-200' :
+                            order.status === 'processing' || order.status === 'paid' ? 'bg-blue-50 text-blue-600 border-blue-200' :
                             order.status === 'shipped' || order.status === 'delivered' ? 'bg-green-50 text-green-600 border-green-200' :
                             'bg-red-50 text-red-600 border-red-200'
                           }`}
                         >
                           <option value="pending">Pending</option>
+                          <option value="paid">Paid</option>
                           <option value="processing">Processing</option>
                           <option value="shipped">Shipped</option>
                           <option value="delivered">Delivered</option>
                           <option value="cancelled">Cancelled</option>
+                          <option value="refunded">Refunded</option>
                         </select>
                       </div>
 
@@ -1366,6 +1522,68 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
                     </div>
                   );
                 })
+              )}
+            </div>
+          )}
+
+          {activeTab === 'inquiries' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="font-serif text-lg font-bold text-[#1E1C24]">Customer Inquiries</h2>
+                  <p className="text-[#646074] text-xs mt-0.5">Messages sent through your website's contact forms.</p>
+                </div>
+                <button
+                  onClick={loadInquiries}
+                  className="text-[10px] font-bold px-2.5 py-1 rounded-lg border border-[#DCE0F5] text-[#646074] hover:bg-[#F2F3FB] transition-colors"
+                >
+                  ↺ Refresh
+                </button>
+              </div>
+
+              {inquiriesError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-800">{inquiriesError}</p>}
+              {isFetchingInquiries ? (
+                <div className="text-center py-10 text-[#646074] text-xs">Loading inquiries…</div>
+              ) : inquiries.length === 0 ? (
+                <div className="text-center py-10 px-4 text-[#646074] text-xs bg-[#FAFBFD] rounded-2xl border border-[#DCE0F5]">
+                  No inquiries yet. Visitors can contact you once the website is published.
+                </div>
+              ) : (
+                inquiries.map((inq) => (
+                  <div key={inq.id} className={`rounded-2xl border bg-white shadow-xs overflow-hidden ${inq.status === 'new' ? 'border-[#8C82D8]' : 'border-[#DCE0F5]'}`}>
+                    <div className="flex justify-between items-start gap-3 px-4 py-3 border-b border-[#DCE0F5]">
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-[#1E1C24] truncate">{inq.name}</p>
+                        <p className="text-[10px] text-[#646074]">{new Date(inq.createdAt).toLocaleString()}</p>
+                      </div>
+                      <select
+                        value={inq.status}
+                        onChange={(e) => handleInquiryStatus(inq.id, e.target.value as Inquiry['status'])}
+                        aria-label={`Status of inquiry from ${inq.name}`}
+                        className={`text-[10px] font-bold px-2.5 py-1 rounded-full border outline-none cursor-pointer ${
+                          inq.status === 'new' ? 'bg-orange-50 text-orange-600 border-orange-200' :
+                          inq.status === 'read' ? 'bg-blue-50 text-blue-600 border-blue-200' :
+                          inq.status === 'archived' ? 'bg-gray-50 text-gray-500 border-gray-200' :
+                          'bg-green-50 text-green-600 border-green-200'
+                        }`}
+                      >
+                        <option value="new">New</option>
+                        <option value="read">Read</option>
+                        <option value="replied">Replied</option>
+                        <option value="resolved">Resolved</option>
+                        <option value="archived">Archived</option>
+                      </select>
+                    </div>
+                    <div className="px-4 py-3 space-y-2 text-[11px]">
+                      {inq.subject && <p className="font-bold text-[#1E1C24]">{inq.subject}</p>}
+                      <p className="text-[#3E3A4A] whitespace-pre-wrap break-words">{inq.message}</p>
+                      <div className="flex flex-wrap gap-x-4 gap-y-1 pt-2 border-t border-[#DCE0F5] text-[10px] text-[#646074]">
+                        <a href={`mailto:${inq.email}`} className="hover:text-[#1E1C24] underline-offset-2 hover:underline truncate">{inq.email}</a>
+                        {inq.phone && <a href={`tel:${inq.phone}`} className="hover:text-[#1E1C24] underline-offset-2 hover:underline">{inq.phone}</a>}
+                      </div>
+                    </div>
+                  </div>
+                ))
               )}
             </div>
           )}
@@ -1569,8 +1787,8 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
                               </div>
                               <div className="mt-3 flex items-center justify-between font-sans">
                                 <div className="flex items-baseline gap-1.5">
-                                  <span className="text-xs font-bold text-[#1E1C24]">${item.price}</span>
-                                  {item.discountPrice && <span className="text-[11px] line-through text-[#646074]">${item.discountPrice}</span>}
+                                  <span className="text-xs font-bold text-[#1E1C24]">${item.discountPrice ?? item.price}</span>
+                                  {item.discountPrice != null && <span className="text-[11px] line-through text-[#646074]">${item.price}</span>}
                                 </div>
                                 <button
                                   type="button"
@@ -1582,7 +1800,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
                                         if (existing.quantity >= item.stockQty) return prev;
                                         return prev.map((p) => (p.id === item.id ? { ...p, quantity: p.quantity + 1 } : p));
                                       }
-                                      return [...prev, { id: item.id, name: item.name, price: item.discountPrice || item.price, quantity: 1, image: photoUrl, stockQty: item.stockQty }];
+                                      return [...prev, { id: item.id, name: item.name, price: item.discountPrice ?? item.price, quantity: 1, image: photoUrl, stockQty: item.stockQty }];
                                     });
                                     setIsCartOpen(true);
                                   }}
