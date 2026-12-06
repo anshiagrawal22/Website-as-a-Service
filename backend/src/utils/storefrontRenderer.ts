@@ -4,8 +4,12 @@ export function renderStorefrontHtml(
   siteName: string,
   slug: string,
   config: SiteConfig,
-  products: any[]
+  products: any[],
+  apiBaseUrl = ''
 ): string {
+  const cleanApiBase = apiBaseUrl.trim().replace(/\/+$/, '');
+  const resolveAssetUrl = (url: string) =>
+    cleanApiBase && url.startsWith('/uploads/') ? `${cleanApiBase}${url}` : url;
   const theme = config.theme || {
     primaryColor: '#AF4418',
     bgColor: '#FAFBFD',
@@ -21,8 +25,11 @@ export function renderStorefrontHtml(
   const textColor = theme.textColor || '#1E1C24';
   const borderColor = theme.borderColor || '#DCE0F5';
   const fontSerif = theme.fontSerif || 'Playfair Display';
-  const logoUrl = typeof config.logoUrl === 'string' && /^(https?:\/\/|\/uploads\/)/i.test(config.logoUrl)
-    ? config.logoUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
+  const rawLogoUrl = typeof config.logoUrl === 'string' && /^(https?:\/\/|\/uploads\/)/i.test(config.logoUrl)
+    ? resolveAssetUrl(config.logoUrl)
+    : '';
+  const logoUrl = rawLogoUrl
+    ? rawLogoUrl.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')
     : '';
   const logoMarkup = logoUrl
     ? `<img src="${logoUrl}" alt="${(config.siteName || siteName).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}" class="max-h-10 max-w-40 object-contain" />`
@@ -32,13 +39,13 @@ export function renderStorefrontHtml(
   const getProductImage = (item: any) => {
     if (item.images) {
       if (Array.isArray(item.images) && item.images.length > 0 && item.images[0].url) {
-        return item.images[0].url;
+        return resolveAssetUrl(item.images[0].url);
       }
       if (typeof item.images === 'string') {
         try {
           const parsed = JSON.parse(item.images);
           if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].url) {
-            return parsed[0].url;
+            return resolveAssetUrl(parsed[0].url);
           }
         } catch (e) {}
       }
@@ -1162,6 +1169,7 @@ export function renderStorefrontHtml(
 
   <script>
     const SITE_SLUG = "${slug}";
+    const API_BASE = ${JSON.stringify(cleanApiBase)};
     const PRODUCTS = ${JSON.stringify(products.map(p => ({
       id: p.id,
       name: p.name,
@@ -1257,7 +1265,7 @@ export function renderStorefrontHtml(
       };
 
       try {
-        const res = await fetch('/api/store/' + SITE_SLUG + '/inquiries', {
+        const res = await fetch(API_BASE + '/api/store/' + SITE_SLUG + '/inquiries', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
@@ -1466,7 +1474,7 @@ export function renderStorefrontHtml(
       };
       
       try {
-        const res = await fetch('/api/store/' + SITE_SLUG + '/checkout/init', {
+        const res = await fetch(API_BASE + '/api/store/' + SITE_SLUG + '/checkout/init', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)

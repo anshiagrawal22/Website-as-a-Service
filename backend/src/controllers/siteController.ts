@@ -4,6 +4,7 @@ import { AuthRequest } from '../middlewares/auth.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import type { SiteConfig } from '../utils/siteConfig.js';
 import { renderStorefrontHtml } from '../utils/storefrontRenderer.js';
+import { deploySiteToVercel, getPublicBackendUrl, getRenderServiceStatus } from '../services/deploymentService.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -16,6 +17,8 @@ function formatSite(site: any, includeConfig = true) {
   const published = site.publishedConfig && site.publishedConfig !== '{}'
     ? parseSiteConfig(site.publishedConfig)
     : null;
+  const deployment = published?.deployment;
+  const isPublished = site.status === 'published';
 
   return {
     id: site.id,
@@ -23,6 +26,10 @@ function formatSite(site: any, includeConfig = true) {
     name: site.name,
     status: site.status,
     publishedAt: site.publishedAt,
+    publishedUrl: isPublished ? (deployment?.url || undefined) : undefined,
+    deploymentId: isPublished ? deployment?.deploymentId : undefined,
+    deploymentStatus: isPublished ? deployment?.status : undefined,
+    deployedAt: isPublished ? deployment?.deployedAt : undefined,
     templateId: site.templateId,
     createdAt: site.createdAt,
     updatedAt: site.updatedAt,
@@ -193,10 +200,45 @@ export async function publishSite(req: AuthRequest, res: Response, next: NextFun
 
     const site = await prisma.site.findFirst({
       where: { OR: [{ id }, { slug: id }], userId: req.user.id },
+      include: {
+        products: {
+          where: { status: 'active' },
+          orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
+        },
+      },
     });
     if (!site) throw new AppError('Site not found.', 404);
 
-    // Save a version snapshot before publishing
+    const draftObj = parseSiteConfig(site.draftConfig);
+    const prevPublishedObj = site.publishedConfig && site.publishedConfig !== '{}'
+      ? parseSiteConfig(site.publishedConfig)
+      : ({} as Partial<SiteConfig>);
+    const mergedConfig: SiteConfig = { ...prevPublishedObj, ...draftObj };
+
+    const formattedProducts = site.products.map(p => ({
+      id: p.id,
+      name: p.name,
+      description: p.description,
+      price: p.price,
+      discountPrice: p.discountPrice,
+      category: p.category,
+      stockQty: p.stockQty,
+      images: JSON.parse(p.images || '[]'),
+    }));
+
+    const html = renderStorefrontHtml(site.name, site.slug, mergedConfig, formattedProducts, getPublicBackendUrl());
+    const deployment = await deploySiteToVercel({
+      slug: site.slug,
+      siteName: site.name,
+      html,
+    });
+
+    const publishedWithDeployment: SiteConfig = {
+      ...mergedConfig,
+      deployment,
+    };
+
+    // Save a version snapshot only after deployment and URL verification succeed
     await prisma.siteVersion.create({
       data: {
         siteId: site.id,
@@ -210,11 +252,19 @@ export async function publishSite(req: AuthRequest, res: Response, next: NextFun
       data: {
         status: 'published',
         publishedAt: new Date(),
-        publishedConfig: site.draftConfig, // copy draft → published
+        publishedConfig: JSON.stringify(publishedWithDeployment),
       },
     });
 
-    res.json({ success: true, site: formatSite(updated), message: 'Site published successfully.' });
+    res.json({ success: true, site: formatSite(updated), message: 'Site published and verified live.' });
+  } catch (err) { next(err); }
+}
+
+export async function getBackendDeploymentStatus(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) throw new AppError('Authentication required.', 401);
+    const renderStatus = await getRenderServiceStatus();
+    res.json({ success: true, backend: renderStatus });
   } catch (err) { next(err); }
 }
 

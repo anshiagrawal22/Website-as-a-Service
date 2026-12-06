@@ -12,6 +12,7 @@ import {
   getVersions,
   restoreVersion,
   getPublicSite,
+  getBackendDeploymentStatus,
 } from '../controllers/siteController.js';
 import { authenticateToken } from '../middlewares/auth.js';
 
@@ -23,6 +24,7 @@ router.get('/public/:slug', getPublicSite);
 // ─── All other site routes require authentication ─────────────────────────────
 router.use(authenticateToken);
 
+router.get('/backend-status', getBackendDeploymentStatus);
 router.get('/', getSites);
 router.post('/', createSite);
 router.get('/:id', getSiteById);

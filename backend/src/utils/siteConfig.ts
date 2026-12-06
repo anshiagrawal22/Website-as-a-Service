@@ -321,6 +321,13 @@ export interface Section {
 
 // ─── Global SiteConfig ────────────────────────────────────────────────────────
 
+export interface DeploymentMetadata {
+  url: string;
+  deploymentId: string;
+  status: string;
+  deployedAt: string;
+}
+
 export interface SiteConfig {
   // Identity
   siteName: string;
@@ -345,6 +352,9 @@ export interface SiteConfig {
   footer: FooterConfig;
   contact: ContactConfig;
   socials: SocialConfig;
+
+  // Deployment metadata (stored in publishedConfig JSON only)
+  deployment?: DeploymentMetadata;
 }
 
 // ─── Product image type ───────────────────────────────────────────────────────
