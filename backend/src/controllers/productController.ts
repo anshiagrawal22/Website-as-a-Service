@@ -5,11 +5,13 @@ import { AppError } from '../middlewares/errorHandler.js';
 import { storage, upload, generateFilename } from '../utils/storage.js';
 import type { ProductImage } from '../utils/siteConfig.js';
 import { assertCanCreateProduct } from '../services/planGuard.js';
+import { readJson, toJson, toNumber } from '../utils/json.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function parseImages(json: string): ProductImage[] {
-  try { return JSON.parse(json); } catch { return []; }
+function parseImages(value: unknown): ProductImage[] {
+  const images = readJson<ProductImage[]>(value, []);
+  return Array.isArray(images) ? images : [];
 }
 
 function formatProduct(p: any) {
@@ -18,8 +20,8 @@ function formatProduct(p: any) {
     siteId: p.siteId,
     name: p.name,
     description: p.description,
-    price: p.price,
-    discountPrice: p.discountPrice ?? null,
+    price: toNumber(p.price),
+    discountPrice: p.discountPrice != null ? toNumber(p.discountPrice) : null,
     category: p.category,
     stockQty: p.stockQty,
     status: p.status,
@@ -152,7 +154,7 @@ export async function createProduct(req: AuthRequest, res: Response, next: NextF
         stockQty: parseInt(stockQty ?? '0', 10),
         status: status === 'hidden' ? 'hidden' : 'active',
         sortOrder: (last?.sortOrder ?? -1) + 1,
-        images: '[]',
+        images: [],
       },
     });
 
@@ -173,7 +175,7 @@ export async function updateProduct(req: AuthRequest, res: Response, next: NextF
 
     const { name, description, price, discountPrice, category, stockQty, status } = req.body;
     if (name !== undefined && !String(name).trim()) throw new AppError('Product name is required.', 400);
-    validateProductNumbers({ price: price ?? existing.price, discountPrice, stockQty });
+    validateProductNumbers({ price: price ?? toNumber(existing.price), discountPrice, stockQty });
 
     const data: any = {};
     if (name !== undefined) data.name = String(name).trim().slice(0, 200);
@@ -268,7 +270,7 @@ export async function handleProductImageUpload(req: AuthRequest, res: Response, 
 
     const updated = await prisma.product.update({
       where: { id: productId },
-      data: { images: JSON.stringify(allImages) },
+      data: { images: toJson(allImages) },
     });
 
     res.json({ success: true, product: formatProduct(updated), uploadedCount: files.length });
@@ -302,7 +304,7 @@ export async function deleteProductImage(req: AuthRequest, res: Response, next: 
 
     const updated = await prisma.product.update({
       where: { id: productId },
-      data: { images: JSON.stringify(images) },
+      data: { images: toJson(images) },
     });
 
     res.json({ success: true, product: formatProduct(updated) });
@@ -340,7 +342,7 @@ export async function reorderProductImages(req: AuthRequest, res: Response, next
 
     const updated = await prisma.product.update({
       where: { id: productId },
-      data: { images: JSON.stringify(reordered) },
+      data: { images: toJson(reordered) },
     });
 
     res.json({ success: true, product: formatProduct(updated) });

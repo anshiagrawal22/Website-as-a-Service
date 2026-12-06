@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../config/db.js';
+import { readJson, toJson, toNumber } from '../utils/json.js';
 
 const DEFAULT_PLANS = [
   {
@@ -8,7 +9,7 @@ const DEFAULT_PLANS = [
     monthlyPrice: 0,
     yearlyPrice: 0,
     isPopular: false,
-    features: JSON.stringify([
+    features: toJson([
       '1 Live Storefront with custom subdomain',
       'Up to 15 Products with photo gallery',
       'Standard Checkout & COD support',
@@ -30,7 +31,7 @@ const DEFAULT_PLANS = [
     monthlyPrice: 29,
     yearlyPrice: 24, // $24/mo billed annually
     isPopular: true,
-    features: JSON.stringify([
+    features: toJson([
       'Unlimited Live Storefronts & Subdomains',
       'Unlimited Products, Inventory & Categories',
       'Custom Domain Support (.com, .store, etc.)',
@@ -54,7 +55,7 @@ const DEFAULT_PLANS = [
     monthlyPrice: 79,
     yearlyPrice: 65, // $65/mo billed annually
     isPopular: false,
-    features: JSON.stringify([
+    features: toJson([
       'Everything in Studio Pro',
       'Multi-team member collaboration (up to 10)',
       'Custom webhook integrations & automated exports',
@@ -93,10 +94,10 @@ export async function getPricingPlans(_req: Request, res: Response, next: NextFu
       id: p.id,
       name: p.name,
       tagline: p.tagline,
-      monthlyPrice: p.monthlyPrice,
-      yearlyPrice: p.yearlyPrice,
+      monthlyPrice: toNumber(p.monthlyPrice),
+      yearlyPrice: toNumber(p.yearlyPrice),
       isPopular: p.isPopular,
-      features: typeof p.features === 'string' ? JSON.parse(p.features) : p.features,
+      features: readJson<string[]>(p.features, []),
       cta: p.cta,
       ctaHref: p.ctaHref,
       sortOrder: p.sortOrder,

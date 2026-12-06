@@ -23,7 +23,7 @@ export interface Inquiry {
   phone: string | null;
   subject: string | null;
   message: string;
-  metadata: string | null;
+  metadata: Record<string, unknown> | string | null;
   status: 'new' | 'read' | 'replied' | 'resolved' | 'archived';
   createdAt: string;
 }

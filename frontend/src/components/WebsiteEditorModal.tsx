@@ -1467,8 +1467,10 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
                 </div>
               ) : (
                 storeOrders.map((order) => {
-                  let addr: any = {};
-                  try { addr = JSON.parse(order.shippingAddress || '{}'); } catch {}
+                  let addr: any = order.shippingAddress || {};
+                  if (typeof addr === 'string') {
+                    try { addr = JSON.parse(addr); } catch { addr = {}; }
+                  }
                   return (
                     <div key={order.id} className="rounded-2xl border border-[#DCE0F5] bg-white shadow-xs overflow-hidden">
                       <div className="flex justify-between items-center px-4 py-3 border-b border-[#DCE0F5]">

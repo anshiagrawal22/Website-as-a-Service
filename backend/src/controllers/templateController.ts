@@ -3,9 +3,11 @@ import { prisma } from '../config/db.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import type { SiteConfig } from '../utils/siteConfig.js';
 import { renderStorefrontHtml } from '../utils/storefrontRenderer.js';
+import { readJson, toNumber } from '../utils/json.js';
 
-function parseSiteConfig(json: string): SiteConfig {
-  try { return JSON.parse(json); } catch { return {} as SiteConfig; }
+function parseSiteConfig(value: unknown): SiteConfig {
+  const config = readJson<SiteConfig | null>(value, null);
+  return config && typeof config === 'object' && !Array.isArray(config) ? config : ({} as SiteConfig);
 }
 
 export async function getAllTemplates(_req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -20,7 +22,7 @@ export async function getAllTemplates(_req: Request, res: Response, next: NextFu
       category: t.category,
       description: t.description,
       popularity: t.popularity,
-      palette: typeof t.palette === 'string' ? JSON.parse(t.palette) : t.palette,
+      palette: readJson<string[]>(t.palette, []),
     }));
 
     res.status(200).json({
@@ -52,11 +54,11 @@ export async function previewTemplate(req: Request, res: Response, next: NextFun
       id: p.id,
       name: p.name,
       description: p.description,
-      price: p.price,
-      discountPrice: p.discountPrice,
+      price: toNumber(p.price),
+      discountPrice: p.discountPrice != null ? toNumber(p.discountPrice) : null,
       category: p.category,
       stockQty: p.stockQty,
-      images: JSON.parse(p.images || '[]'),
+      images: readJson<any[]>(p.images, []),
     }));
 
     res.send(renderStorefrontHtml(config.siteName || template.name, `template-${template.id}`, config, products));
@@ -84,7 +86,7 @@ export async function getTemplateById(req: Request, res: Response, next: NextFun
         category: template.category,
         description: template.description,
         popularity: template.popularity,
-        palette: typeof template.palette === 'string' ? JSON.parse(template.palette) : template.palette,
+        palette: readJson<string[]>(template.palette, []),
       },
     });
   } catch (err) {
