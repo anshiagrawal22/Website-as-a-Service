@@ -54,6 +54,62 @@ function safeCssColor(value: unknown, fallback: string): string {
   return /^(#[0-9a-f]{3,8}|(rgb|rgba|hsl|hsla)\([\d\s.,%]+\)|[a-z]{3,20})$/i.test(v) ? v : fallback;
 }
 
+/** Turns a saved link into a safe http(s) URL ("instagram.com/x" gets https://); anything else is dropped. */
+function safeExternalUrl(value: string): string | null {
+  const withScheme = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  try {
+    const url = new URL(withScheme);
+    if ((url.protocol !== 'http:' && url.protocol !== 'https:') || !url.hostname.includes('.')) return null;
+    return url.toString().replace(/"/g, '%22');
+  } catch {
+    return null;
+  }
+}
+
+const SOCIAL_PROFILE_BASES: Record<string, string> = {
+  instagram: 'https://instagram.com/',
+  facebook: 'https://facebook.com/',
+  twitter: 'https://x.com/',
+  tiktok: 'https://tiktok.com/@',
+  pinterest: 'https://pinterest.com/',
+};
+
+const SOCIAL_LABELS: Record<string, string> = {
+  instagram: 'Instagram',
+  facebook: 'Facebook',
+  twitter: 'X',
+  whatsapp: 'WhatsApp',
+  tiktok: 'TikTok',
+  pinterest: 'Pinterest',
+};
+
+/** Builds the link for one social account from a URL, an @handle or (for WhatsApp) a phone number. */
+function socialLinkUrl(network: string, raw: unknown): string | null {
+  const value = typeof raw === 'string' ? raw.trim() : '';
+  if (!value) return null;
+  if (network === 'whatsapp' && !/[a-z]/i.test(value)) {
+    const digits = value.replace(/\D/g, '');
+    return digits.length >= 7 ? `https://wa.me/${digits}` : null;
+  }
+  // "@name", or a bare "name" with no dot, is a username on that network
+  const handle = /^@([\w.]{1,60})$/.exec(value) || /^(\w{1,60})$/.exec(value);
+  if (handle && SOCIAL_PROFILE_BASES[network]) return `${SOCIAL_PROFILE_BASES[network]}${handle[1]}`;
+  return safeExternalUrl(value);
+}
+
+/** Footer links to the business's social accounts, in a fixed order; empty when none are set. */
+export function renderSocialLinks(socials: Record<string, unknown> | undefined): string {
+  if (!socials || typeof socials !== 'object') return '';
+  return Object.keys(SOCIAL_LABELS)
+    .map((network) => {
+      const url = socialLinkUrl(network, socials[network]);
+      return url
+        ? `<a href="${url}" target="_blank" rel="noopener noreferrer" class="hover:text-[var(--primary)]">${SOCIAL_LABELS[network]}</a>`
+        : '';
+    })
+    .join('');
+}
+
 export function renderStorefrontHtml(
   siteName: string,
   slug: string,
@@ -1068,6 +1124,7 @@ export function renderStorefrontHtml(
           { id: '2', label: 'Terms & Care', href: '#' },
           { id: '3', label: 'Privacy', href: '#' }
         ]).map((fl: any) => `<a href="${fl.href}" class="hover:text-[var(--primary)]">${fl.label}</a>`).join('')}
+        ${renderSocialLinks(config.socials as Record<string, unknown> | undefined)}
         <span class="font-semibold primary-accent">Powered by Nexsite</span>
       </div>
     </div>

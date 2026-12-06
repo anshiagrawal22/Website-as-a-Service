@@ -3,7 +3,7 @@ import request from 'supertest';
 import crypto from 'crypto';
 import { encryptSecret, decryptSecret } from '../src/utils/crypto.js';
 import { verifyRazorpaySignature } from '../src/services/paymentService.js';
-import { renderStorefrontHtml } from '../src/utils/storefrontRenderer.js';
+import { renderStorefrontHtml, renderSocialLinks } from '../src/utils/storefrontRenderer.js';
 import { FASHION_CONFIG } from '../src/utils/templateDefaults.js';
 import type { SiteConfig } from '../src/utils/siteConfig.js';
 import app from '../src/server.js';
@@ -61,6 +61,25 @@ describe('Storefront HTML Renderer', () => {
     expect(html).not.toContain('cdn.tailwindcss.com');
     expect(html).toContain('https://api.example.com/storefront.css');
     expect(html).toContain('Levain &amp; Co.'.replace('&amp;', '&'));
+  });
+
+  it('shows the social links saved for the business in the footer', () => {
+    const config = {
+      ...FASHION_CONFIG,
+      socials: { instagram: '@levain.bakes', facebook: 'facebook.com/levainbakery', whatsapp: '+91 98765 43210' },
+    } as SiteConfig;
+    const html = renderStorefrontHtml('Levain', 'levain', config, []);
+    expect(html).toContain('href="https://instagram.com/levain.bakes"');
+    expect(html).toContain('href="https://facebook.com/levainbakery"');
+    expect(html).toContain('href="https://wa.me/919876543210"');
+  });
+
+  it('leaves out social links that are empty or not web addresses', () => {
+    const links = renderSocialLinks({ instagram: '', facebook: 'javascript:alert(1)', twitter: 'https://x.com/a" onmouseover="alert(1)' });
+    expect(links).not.toContain('Instagram');
+    expect(links).not.toContain('Facebook');
+    expect(links).not.toContain('javascript:');
+    expect(links).not.toContain('" onmouseover');
   });
 });
 
