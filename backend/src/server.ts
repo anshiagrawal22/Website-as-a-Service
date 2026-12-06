@@ -18,6 +18,8 @@ import aiRoutes from './routes/aiRoutes.js';
 import storeRoutes from './routes/storeRoutes.js';
 import pricingRoutes from './routes/pricingRoutes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
+import { prisma } from './config/db.js';
+import { ensureTemplates } from './utils/templateCatalog.js';
 
 dotenv.config();
 
@@ -130,6 +132,11 @@ app.use(errorHandler);
 
 // ─── Start ────────────────────────────────────────────────────────────────────
 if (process.env.NODE_ENV !== 'test') {
+  // A brand-new database (e.g. a fresh hosted one) starts without templates; add any that are missing
+  ensureTemplates(prisma)
+    .then((added) => { if (added > 0) console.log(`Added ${added} missing template(s).`); })
+    .catch((err) => console.error('Could not check templates:', err));
+
   app.listen(PORT, () => {
     console.log(`
 ╔═══════════════════════════════════════════════════════════════╗

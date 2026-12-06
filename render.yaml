@@ -10,7 +10,7 @@ services:
     runtime: node
     rootDir: backend
     plan: free
-    buildCommand: npm ci && npx prisma generate && npm run build
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
     startCommand: npx prisma db push --skip-generate && npm start
     healthCheckPath: /api/health
     envVars:
@@ -37,4 +37,22 @@ services:
       - key: FRONTEND_URL
         sync: false
       - key: VERCEL_TOKEN
+        sync: false
+      - key: VERCEL_PROJECT_PREFIX
+        value: waas
+      - key: VERCEL_TEAM_ID
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_REGION
+        sync: false
+      - key: S3_ENDPOINT
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: S3_PUBLIC_BASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
         sync: false

@@ -2,14 +2,13 @@ import { Prisma, PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import {
   FASHION_CONFIG,
-  CERAMICS_CONFIG,
-  PORTFOLIO_CONFIG,
   WINERY_CONFIG,
   BAKERY_CONFIG,
   INTERIOR_CONFIG,
   PHOTOGRAPHY_CONFIG,
 } from '../src/utils/templateDefaults.js';
 import type { SiteConfig } from '../src/utils/siteConfig.js';
+import { TEMPLATE_CATALOG, templateCreateData } from '../src/utils/templateCatalog.js';
 
 const prisma = new PrismaClient();
 const json = (value: unknown) => value as Prisma.InputJsonValue;
@@ -46,96 +45,9 @@ async function main() {
   console.log('👤 Admin user:', admin.email, '/ password: password123');
 
   // ─── Templates (7 Total) ──────────────────────────────────────────────────
-  const fashionTpl = await prisma.template.create({
-    data: {
-      id: 'boutique-chic',
-      name: "L'Atelier Studio",
-      category: 'Fashion & Lifestyle',
-      description: 'Minimalist editorial storefront with high-character serif typography and terracotta accents.',
-      popularity: 'Most Popular',
-      palette: json(['#F2F3FB', '#FFFFFF', '#EAEBFA', '#AF4418', '#1E1C24']),
-      defaultConfig: json(FASHION_CONFIG),
-      previewImageUrl: 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80',
-    },
-  });
-
-  const ceramicsTpl = await prisma.template.create({
-    data: {
-      id: 'kanso-ceramics',
-      name: 'Kanso Living',
-      category: 'Home & Ceramics',
-      description: 'Warm earth tones, quiet spacing and tactile storytelling for artisan ceramic studios.',
-      popularity: 'Trending',
-      palette: json(['#F9F6F2', '#E8E0D8', '#D4C9BE', '#6B5B4E', '#1E1C24']),
-      defaultConfig: json(CERAMICS_CONFIG),
-      previewImageUrl: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80',
-    },
-  });
-
-  const portfolioTpl = await prisma.template.create({
-    data: {
-      id: 'solis-portfolio',
-      name: 'Solis Creative',
-      category: 'Design & Architecture',
-      description: 'Periwinkle grid and smooth transitions for creative studios and architect folios.',
-      popularity: 'Staff Pick',
-      palette: json(['#F2F3FB', '#EAEBFA', '#DCE0F5', '#1E1C24', '#AF4418']),
-      defaultConfig: json(PORTFOLIO_CONFIG),
-      previewImageUrl: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
-    },
-  });
-
-  const wineryTpl = await prisma.template.create({
-    data: {
-      id: 'domaine-winery',
-      name: 'Domaine Lefèvre',
-      category: 'Winery & Vineyard',
-      description: 'Earthy romantic vineyard layout with cellar allocations, tasting hours table and reservation flow.',
-      popularity: 'New Release',
-      palette: json(['#3D1C1C', '#F5EEE8', '#C9A87C', '#2A1212', '#FFFFFF']),
-      defaultConfig: json(WINERY_CONFIG),
-      previewImageUrl: 'https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=800&q=80',
-    },
-  });
-
-  const bakeryTpl = await prisma.template.create({
-    data: {
-      id: 'levain-bakery',
-      name: 'Levain & Co.',
-      category: 'Artisanal Bakery & Cafe',
-      description: 'Warm auburn & oat palette with 36-hour sourdough timeline, morning bread drops and pre-order counter.',
-      popularity: 'Staff Pick',
-      palette: json(['#F7F3EE', '#8B3A1A', '#E8C89A', '#1A1816', '#FFFFFF']),
-      defaultConfig: json(BAKERY_CONFIG),
-      previewImageUrl: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
-    },
-  });
-
-  const interiorTpl = await prisma.template.create({
-    data: {
-      id: 'forma-interior',
-      name: 'Forma Studio',
-      category: 'Luxury Interior & Architecture',
-      description: 'Quiet European luxury, generous proportion, residential project archives and consultation booking.',
-      popularity: 'Trending',
-      palette: json(['#F2EDE8', '#1A1816', '#C4854A', '#E8DDD4', '#FFFFFF']),
-      defaultConfig: json(INTERIOR_CONFIG),
-      previewImageUrl: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
-    },
-  });
-
-  const photographyTpl = await prisma.template.create({
-    data: {
-      id: 'prism-photography',
-      name: 'Prism Photography',
-      category: 'Fine Art & Editorial Photography',
-      description: 'Intimate dark editorial canvas, medium-format masonry folio, lightbox and collection commission tiers.',
-      popularity: 'Featured',
-      palette: json(['#0D0B09', '#F5F2EE', '#C9B99A', '#1C1917', '#FFFFFF']),
-      defaultConfig: json(PHOTOGRAPHY_CONFIG),
-      previewImageUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
-    },
-  });
+  for (const template of TEMPLATE_CATALOG) {
+    await prisma.template.create({ data: templateCreateData(template) });
+  }
 
   console.log('🎨 Seeded 7 designer templates.');
 
@@ -245,7 +157,7 @@ async function main() {
   const aurelia = await prisma.site.create({
     data: {
       userId: admin.id,
-      templateId: fashionTpl.id,
+      templateId: 'boutique-chic',
       name: 'Aurelia Boutique',
       slug: 'aurelia-boutique',
       category: 'Fashion & Lifestyle',
@@ -374,7 +286,7 @@ async function main() {
   const domaineSite = await prisma.site.create({
     data: {
       userId: admin.id,
-      templateId: wineryTpl.id,
+      templateId: 'domaine-winery',
       name: 'Domaine Lefèvre',
       slug: 'domaine-winery',
       category: 'Winery & Vineyard',
@@ -504,7 +416,7 @@ async function main() {
   const bakerySite = await prisma.site.create({
     data: {
       userId: admin.id,
-      templateId: bakeryTpl.id,
+      templateId: 'levain-bakery',
       name: 'Levain & Co.',
       slug: 'levain-sourdough',
       category: 'Artisanal Bakery & Cafe',
@@ -634,7 +546,7 @@ async function main() {
   const interiorSite = await prisma.site.create({
     data: {
       userId: admin.id,
-      templateId: interiorTpl.id,
+      templateId: 'forma-interior',
       name: 'Forma Studio',
       slug: 'forma-studio',
       category: 'Luxury Interior & Architecture',
@@ -710,7 +622,7 @@ async function main() {
   const photoSite = await prisma.site.create({
     data: {
       userId: admin.id,
-      templateId: photographyTpl.id,
+      templateId: 'prism-photography',
       name: 'Prism Photography',
       slug: 'prism-photo',
       category: 'Fine Art & Editorial Photography',
