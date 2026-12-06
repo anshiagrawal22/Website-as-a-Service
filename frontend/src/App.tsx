@@ -15,6 +15,28 @@ import { PricingPage } from './components/PricingPage.tsx';
 import { WebsiteProject, WebsiteTemplate, BusinessInfo } from './types.ts';
 import { api } from './services/api.ts';
 
+const SIMPLIFIED_SITE_NAMES: Record<string, string> = {
+  'Aurelia Boutique': 'Minimal Fashion Store',
+  'Domaine Lefèvre': 'Vineyard & Winery',
+  'Levain & Co.': 'Artisan Bakery',
+  'Forma Studio': 'Architecture & Interiors',
+  'Prism Photography': 'Photography Portfolio',
+};
+
+function simplifyProjectForDisplay(project: WebsiteProject): WebsiteProject {
+  const simplifiedName = SIMPLIFIED_SITE_NAMES[project.name] || project.name;
+  return {
+    ...project,
+    name: simplifiedName,
+    businessInfo: project.businessInfo
+      ? {
+          ...project.businessInfo,
+          businessName: SIMPLIFIED_SITE_NAMES[project.businessInfo.businessName || ''] || project.businessInfo.businessName,
+        }
+      : project.businessInfo,
+  };
+}
+
 function getNavFromPath(pathname: string): string {
   if (pathname === '/pricing') return 'Pricing';
   if (pathname === '/templates') return 'Templates';
@@ -103,7 +125,7 @@ export default function App() {
         const fetchedProjects = await api.getProjects();
         if (mounted) {
           setCurrentUser(user);
-          setProjects(fetchedProjects);
+          setProjects(fetchedProjects.map(simplifyProjectForDisplay));
           setAuthRequired(false);
           setAuthError('');
           document.documentElement.dataset.theme = user.themePreference || 'terracotta';
@@ -199,7 +221,7 @@ export default function App() {
 
   const handleUpdateProject = async (updated: WebsiteProject) => {
     try {
-      const saved = await api.updateProject(updated.id, updated);
+      const saved = simplifyProjectForDisplay(await api.updateProject(updated.id, updated));
       setProjects(prev => prev.map(p => p.id === saved.id ? saved : p));
       if (editingProject && editingProject.id === updated.id) setEditingProject(saved);
       setWorkspaceError('');
@@ -210,7 +232,7 @@ export default function App() {
 
   const handleUpdateProjectInfo = async (projectId: string, updatedInfo: Partial<BusinessInfo>, updatedName?: string) => {
     try {
-      const saved = await api.updateBusinessInfo(projectId, updatedInfo, updatedName);
+      const saved = simplifyProjectForDisplay(await api.updateBusinessInfo(projectId, updatedInfo, updatedName));
       setProjects(prev => prev.map(p => p.id === saved.id ? saved : p));
       setWorkspaceError('');
       return;
@@ -223,7 +245,7 @@ export default function App() {
 
   const handleCreateProject = async (newProject: WebsiteProject) => {
     try {
-      const created = await api.createProject(newProject);
+      const created = simplifyProjectForDisplay(await api.createProject(newProject));
       setProjects(prev => [created, ...prev]);
       setEditingProject(created);
       setWorkspaceError('');
@@ -264,7 +286,7 @@ export default function App() {
       ],
     };
     try {
-      const created = await api.createProject(newFromTemplate);
+      const created = simplifyProjectForDisplay(await api.createProject(newFromTemplate));
       setProjects(prev => [created, ...prev]);
       setEditingProject(created);
       setWorkspaceError('');
@@ -293,11 +315,12 @@ export default function App() {
       <main className="flex min-h-screen items-center justify-center bg-[#F2F3FB] px-4 py-12">
         <form onSubmit={handleAuthSubmit} className="w-full max-w-md space-y-5 rounded-3xl border border-[#DCE0F5] bg-white p-8 shadow-xl">
           <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-[#AF4418] mb-1">Nexsite</p>
             <h1 className="font-serif text-2xl font-bold text-[#1E1C24]">
               {authMode === 'login'
-                ? 'Sign in to your workspace'
+                ? 'Sign in to Nexsite'
                 : authMode === 'register'
-                ? 'Create your workspace account'
+                ? 'Create your Nexsite account'
                 : authMode === 'forgot'
                 ? 'Reset your password'
                 : 'Choose a new password'}
@@ -430,22 +453,24 @@ export default function App() {
                       )}
 
                       {/* Other Drafts (if any) */}
-                      {drafts.length > 1 && (
-                        <div className="mx-auto max-w-4xl lg:max-w-5xl px-4 sm:px-6 pt-2 pb-8">
-                          <div className="border-t border-[#DCE0F5] pt-4 flex items-center justify-between text-xs text-[#3F2B27]">
-                            <span>Other active drafts ({drafts.length - 1})</span>
-                            <button
-                              onClick={() => {
-                                const other = drafts.find(d => d.id !== aureliaProject.id);
-                                if (other) setEditingProject(other);
-                              }}
-                              className="font-medium text-[#AF4418] hover:underline"
-                            >
-                              View Verde Botanical Lab →
-                            </button>
+                      {drafts.length > 1 && (() => {
+                        const other = drafts.find(d => d.id !== aureliaProject?.id);
+                        return (
+                          <div className="mx-auto max-w-4xl lg:max-w-5xl px-4 sm:px-6 pt-2 pb-8">
+                            <div className="border-t border-[#DCE0F5] pt-4 flex items-center justify-between text-xs text-[#3F2B27]">
+                              <span>Other active drafts ({drafts.length - 1})</span>
+                              {other && (
+                                <button
+                                  onClick={() => setEditingProject(other)}
+                                  className="font-medium text-[#AF4418] hover:underline"
+                                >
+                                  View {other.name} →
+                                </button>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                      )}
+                        );
+                      })()}
                     </div>
                   </>
                 )}
@@ -494,7 +519,7 @@ export default function App() {
                     )
                   );
                   try {
-                    const reverted = await api.revertToDraft(siteId);
+                    const reverted = simplifyProjectForDisplay(await api.revertToDraft(siteId));
                     setProjects((prev) => prev.map((p) => p.id === siteId ? reverted : p));
                   } catch (err) {
                     console.error('Failed to revert project to draft:', err);
@@ -510,9 +535,9 @@ export default function App() {
       <footer className="border-t border-[#DCE0F5] bg-[#FFFFFF]/70 backdrop-blur-xs py-6 px-4 text-center text-xs text-[#646074]">
         <div className="mx-auto max-w-7xl flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex items-center gap-2">
-            <span className="font-serif font-bold text-[#1E1C24]">Website as a Service</span>
+            <span className="font-serif font-bold text-[#1E1C24]">Nexsite</span>
             <span>·</span>
-            <span>All-in-one Website Platform for Businesses</span>
+            <span>Simple Website Platform for Businesses</span>
           </div>
           <div className="flex items-center gap-4 text-[11px]">
             <span>Privacy</span>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { WebsiteTemplate } from '../types.ts';
-import { ArrowRight, Eye, Sparkles, Check, X, ExternalLink } from 'lucide-react';
+import { ArrowRight, Eye, Sparkles, X, ExternalLink } from 'lucide-react';
 import { api } from '../services/api.ts';
 
 interface TemplatesViewProps {
@@ -8,47 +8,47 @@ interface TemplatesViewProps {
   onSelectTemplate: (template: WebsiteTemplate) => void;
 }
 
-const TEMPLATE_PREVIEWS: Record<string, { heroImg: string; tagline: string; features: string[]; previewSlug: string }> = {
+const TEMPLATE_PREVIEWS: Record<string, { heroImg: string; name: string; description: string; previewSlug: string }> = {
   'boutique-chic': {
     heroImg: 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80',
-    tagline: 'Minimalist editorial storefront with high-character serif typography and terracotta accents.',
-    features: ['Add to Bag & Cart Drawer', 'Featured Collections Grid', 'Storytelling Section', 'Responsive Layout'],
+    name: 'Minimal Editorial Store',
+    description: 'Minimalist fashion store with clean serif typography and warm terracotta accents.',
     previewSlug: 'aurelia-boutique',
   },
   'domaine-winery': {
     heroImg: 'https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?auto=format&fit=crop&w=800&q=80',
-    tagline: 'Earthy romantic vineyard layout with cellar allocations, tasting hours schedule and reservation flow.',
-    features: ['Cellar Allocations with E-Commerce', '4-Step Viticulture Process', 'Tasting Schedule Table', 'Tasting Reservation Form'],
+    name: 'Vineyard & Winery',
+    description: 'Warm vineyard layout with wine listings, tasting hours, and booking form.',
     previewSlug: 'domaine-winery',
   },
   'levain-bakery': {
     heroImg: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=800&q=80',
-    tagline: 'Warm auburn & oat palette with 36-hour sourdough cycle timeline, morning loaf drops and pre-order counter.',
-    features: ['36-Hour Sourdough Timeline', 'Morning Hearth Menu with Add to Bag', 'Counter Hours Table', 'Bread Care FAQ'],
+    name: 'Artisan Bakery',
+    description: 'Warm-toned bakery store featuring daily menu items, hours, and preorder info.',
     previewSlug: 'levain-sourdough',
   },
   'forma-interior': {
     heroImg: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
-    tagline: 'Quiet European luxury, generous proportion, residential project folio, team showcase and consultation booking.',
-    features: ['Filtered Architectural Works Folio', 'Press Recognition Strip', 'Studio Partners Bio Grid', 'Bespoke Consultation Booking'],
+    name: 'Modern Architecture Portfolio',
+    description: 'Clean architectural portfolio for residential projects, services, and consultations.',
     previewSlug: 'forma-studio',
   },
   'prism-photography': {
     heroImg: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=800&q=80',
-    tagline: 'Intimate dark editorial canvas, medium-format masonry folio, fullscreen lightbox and commission collection tiers.',
-    features: ['Masonry Folio with Category Tabs', 'Clickable Fullscreen Lightbox', 'Commission Investment Tiers', 'Date & Venue Inquiry Form'],
+    name: 'Editorial Photography Portfolio',
+    description: 'Dark gallery portfolio with photo collections, lightbox viewer, and booking form.',
     previewSlug: 'prism-photo',
   },
   'kanso-ceramics': {
     heroImg: 'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?auto=format&fit=crop&w=800&q=80',
-    tagline: 'Warm earth tones, quiet spacing and tactile storytelling for artisan ceramic and stoneware studios.',
-    features: ['Wheel-thrown Stoneware Showcase', 'Studio Philosophy', 'E-Commerce Bag & Checkout', 'Artisan Studio Contact'],
+    name: 'Earthy Ceramic Store',
+    description: 'Warm earth-toned storefront built for handmade ceramics and home goods.',
     previewSlug: 'kanso-living',
   },
   'solis-portfolio': {
     heroImg: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80',
-    tagline: 'Expansive periwinkle grid with smooth project transitions for multidisciplinary creators and design agencies.',
-    features: ['Periwinkle Minimal Grid', 'Selected Works Gallery', 'Studio Services', 'Direct Project Inquiries'],
+    name: 'Creative Studio Portfolio',
+    description: 'Clean grid portfolio for design studios, creative teams, and showcases.',
     previewSlug: 'solis-portfolio',
   },
 };
@@ -74,17 +74,12 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#AF4418]/10 text-[#AF4418] text-xs font-bold mb-2">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>7 Designer Templates Available</span>
+            <span>{templates.length} Website Templates</span>
           </div>
           <h2 className="font-serif text-3xl font-bold text-[#1E1C24]">Start With a Design</h2>
           <p className="text-sm text-[#3F2B27] mt-1.5 max-w-2xl">
             Choose a template that fits your business and start building.
           </p>
-        </div>
-        <div className="mt-4 sm:mt-0 flex gap-2">
-          <span className="text-xs font-bold text-[#AF4418] bg-[#FCEEE8] border border-[#F3D5C8] px-3.5 py-1.5 rounded-full inline-block">
-            All 7 Free on Studio Pro
-          </span>
         </div>
       </div>
 
@@ -109,12 +104,10 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
       {/* Templates Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {filtered.map((tpl) => {
-          const previewMeta = TEMPLATE_PREVIEWS[tpl.id] || {
-            heroImg: 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80',
-            tagline: tpl.description,
-            features: ['E-Commerce & Bag', 'Mobile Responsive', 'Inquiry Forms', 'SEO Ready'],
-            previewSlug: tpl.id,
-          };
+          const previewMeta = TEMPLATE_PREVIEWS[tpl.id];
+          const displayName = previewMeta?.name || tpl.name;
+          const displayDescription = previewMeta?.description || tpl.description;
+          const displayTemplate = { ...tpl, name: displayName, description: displayDescription };
 
           return (
             <div
@@ -122,22 +115,19 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
               className="group rounded-3xl border border-[#DCE0F5] bg-[#FFFFFF] overflow-hidden p-5 transition-all duration-300 hover:border-[#AF4418]/50 hover:shadow-xl hover:shadow-[#AF4418]/5 flex flex-col justify-between"
             >
               <div>
-                {/* Header Category & Badge */}
+                {/* Header Category */}
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-semibold text-[#646074]">{tpl.category}</span>
-                  <span className="text-[11px] font-bold text-[#AF4418] bg-[#FCEEE8] border border-[#F3D5C8] px-2.5 py-0.5 rounded-full">
-                    {tpl.popularity}
-                  </span>
                 </div>
 
                 {/* Visual Preview Card */}
                 <div className="aspect-[16/10] w-full rounded-2xl overflow-hidden border border-[#DCE0F5] bg-stone-100 relative mb-4 shadow-inner group-hover:scale-[1.01] transition-transform">
                   <img
-                    src={previewMeta.heroImg}
-                    alt={tpl.name}
+                    src={previewMeta?.heroImg || 'https://images.unsplash.com/photo-1544441893-675973e31985?auto=format&fit=crop&w=800&q=80'}
+                    alt={displayName}
                     className="w-full h-full object-cover"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent flex flex-col justify-between p-4 text-white">
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent flex flex-col justify-between p-4 text-white">
                     <div className="flex justify-between items-center">
                       <div className="flex gap-1.5 bg-black/40 backdrop-blur-md px-2 py-1 rounded-full border border-white/20">
                         {tpl.palette.map((color, i) => (
@@ -151,45 +141,23 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                       </div>
                       <button
                         type="button"
-                        onClick={() => setPreviewingTemplate(tpl)}
+                        onClick={() => setPreviewingTemplate(displayTemplate)}
                         className="bg-white/90 backdrop-blur-md text-[#1E1C24] hover:bg-white text-[11px] font-bold px-2.5 py-1 rounded-full shadow-xs flex items-center gap-1 transition-transform hover:scale-105"
                       >
                         <Eye className="w-3 h-3 text-[#AF4418]" />
                         <span>Quick Look</span>
                       </button>
                     </div>
-
-                    <div>
-                      <span className="font-serif text-base font-bold text-white block drop-shadow-sm">
-                        {tpl.name}
-                      </span>
-                      <span className="text-[11px] text-white/80 line-clamp-1 drop-shadow-sm">
-                        {previewMeta.tagline}
-                      </span>
-                    </div>
                   </div>
                 </div>
 
                 {/* Title & Description */}
                 <h3 className="font-serif text-lg font-bold text-[#1E1C24] group-hover:text-[#AF4418] transition-colors">
-                  {tpl.name}
+                  {displayName}
                 </h3>
                 <p className="text-xs text-[#646074] mt-1.5 leading-relaxed line-clamp-2">
-                  {tpl.description}
+                  {displayDescription}
                 </p>
-
-                {/* Feature Chips */}
-                <div className="mt-3.5 flex flex-wrap gap-1.5">
-                  {previewMeta.features.slice(0, 3).map((f, idx) => (
-                    <span
-                      key={idx}
-                      className="text-[10px] font-medium bg-[#F2F3FB] text-[#474355] border border-[#DCE0F5] px-2 py-0.5 rounded-md flex items-center gap-1"
-                    >
-                      <Check className="w-2.5 h-2.5 text-[#AF4418]" />
-                      <span>{f}</span>
-                    </span>
-                  ))}
-                </div>
               </div>
 
               {/* Action Buttons */}
@@ -206,7 +174,7 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
 
                 <button
                   type="button"
-                  onClick={() => onSelectTemplate(tpl)}
+                  onClick={() => onSelectTemplate(displayTemplate)}
                   className="inline-flex items-center gap-1.5 rounded-xl bg-[#AF4418] px-4 py-2 text-xs font-bold text-[#FFFFFF] hover:bg-[#963810] shadow-sm transition-all hover:scale-105"
                 >
                   <span>Use Template</span>
@@ -254,25 +222,6 @@ export const TemplatesView: React.FC<TemplatesViewProps> = ({
                 alt={previewingTemplate.name}
                 className="w-full h-full object-cover"
               />
-            </div>
-
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-[#1E1C24] mb-3">
-                Key Template Features & Architecture
-              </h4>
-              <div className="grid grid-cols-2 gap-2 text-xs text-[#474355]">
-                {(TEMPLATE_PREVIEWS[previewingTemplate.id]?.features || [
-                  'Add to Bag with Cart Drawer',
-                  'Checkout with COD support',
-                  'Desktop, Tablet & Mobile Ready',
-                  'Inquiry capture to database',
-                ]).map((feat, i) => (
-                  <div key={i} className="flex items-center gap-2">
-                    <Check className="w-3.5 h-3.5 text-[#AF4418]" />
-                    <span>{feat}</span>
-                  </div>
-                ))}
-              </div>
             </div>
 
             <div className="pt-4 border-t border-[#DCE0F5] flex items-center justify-between">

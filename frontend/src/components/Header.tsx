@@ -88,7 +88,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={() => onSelectNav('Home')}
             className="group flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#AF4418]"
-            title="Website as a Service Builder"
+            title="Nexsite Builder"
           >
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#AF4418] text-[#FFFFFF] shadow-sm transition-transform group-hover:scale-105">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -96,7 +96,7 @@ export const Header: React.FC<HeaderProps> = ({
               </svg>
             </div>
             <span className="font-serif text-lg sm:text-xl font-bold tracking-tight text-[#1E1C24] transition-colors group-hover:text-[#AF4418]">
-              Website as a Service
+              Nexsite
             </span>
           </button>
         </div>

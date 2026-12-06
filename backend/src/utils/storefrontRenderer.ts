@@ -1,12 +1,61 @@
 import type { SiteConfig } from './siteConfig.js';
 
+const SIMPLIFIED_CATEGORIES: Record<string, string> = {
+  Provisions: 'Pantry Goods',
+  Collections: 'Gift Sets',
+  'Hearth Loaves': 'Sourdough Bread',
+  Viennoiserie: 'Pastries',
+  'Specialty Loaves': 'Specialty Bread',
+  'Bespoke Furnishing': 'Custom Furniture',
+  Commissions: 'Photo Packages',
+  'Art Books': 'Photo Books',
+};
+
+const SIMPLIFIED_PRODUCTS: Record<string, { name: string; description: string }> = {
+  'The Earthen Wrap Trench': { name: 'Linen Wrap Trench Coat', description: 'Relaxed pure linen trench coat suitable for everyday layering.' },
+  'Lavender Silk Slip Dress': { name: 'Silk Slip Dress', description: 'Bias-cut plant-dyed silk dress in a soft lavender tone.' },
+  'Oat Linen Wide-Leg Trouser': { name: 'Wide-Leg Linen Trousers', description: 'High-waisted wide-leg linen trousers with deep side pockets.' },
+  'Terracotta Linen Blazer': { name: 'Terracotta Linen Blazer', description: 'Relaxed single-button linen blazer with a soft silk lining.' },
+  'The Atelier Scarf': { name: 'Silk Square Scarf', description: 'Oversized botanical-dyed silk scarf with hand-finished edges.' },
+  'Mineral Silk Shirt': { name: 'Oversized Silk Shirt', description: 'Relaxed collarband silk shirt with mother-of-pearl buttons.' },
+  '2020 Clos de Vougeot Grand Cru Pinot Noir': { name: '2020 Reserve Pinot Noir', description: 'Estate-grown Pinot Noir with dark cherry and oak notes.' },
+  '2021 Meursault Premier Cru Chardonnay': { name: '2021 Estate Chardonnay', description: 'Crisp white wine with peach, hazelnut, and mineral notes.' },
+  '2022 Côte de Nuits Villages': { name: '2022 Classic Red Blend', description: 'Bright red fruit wine balanced with smooth tannins for everyday pairing.' },
+  '2019 Cuvée Héritage Library Vintage': { name: '2019 Cellar Reserve Vintage', description: 'Limited library release aged in the private estate cellar.' },
+  'Domaine Biodynamic Cold-Pressed Olive Oil': { name: 'Estate Cold-Pressed Olive Oil', description: 'Extra virgin olive oil pressed from estate-grown olives.' },
+  'Handcrafted Cellar Wood Collector Magnum Case': { name: 'Collector Wooden Wine Case', description: 'Solid pine double-magnum gift box with cork puller.' },
+  'Signature Country Sourdough Loaf': { name: 'Country Sourdough Loaf', description: 'Daily slow-fermented wheat and rye sourdough boule with a crisp crust.' },
+  'Seeded Heirloom Einkorn Boule': { name: 'Seeded Whole-Grain Loaf', description: 'Whole-grain sourdough bread coated in toasted sesame, flax, and pumpkin seeds.' },
+  'Traditional French Baguette de Tradition': { name: 'Classic French Baguette', description: 'Slender crusted baguette with an airy, light interior.' },
+  'Cardamom Brown Butter Morning Bun': { name: 'Cardamom Morning Bun', description: 'Flaky sourdough pastry rolled with cardamom and brown butter sugar.' },
+  '72-Hour Laminated Butter Croissant': { name: 'Classic Butter Croissant', description: 'Flaky multi-layered croissant made with cultured butter.' },
+  'Cranberry Toasted Pecan Miche': { name: 'Cranberry Pecan Loaf', description: 'Hearty sourdough loaf baked with tart cranberries and roasted pecans.' },
+  'Initial Architectural Discovery & Light Audit': { name: 'Initial Design Consultation', description: 'On-site space assessment, natural light review, and project planning session.' },
+  'Full Spatial Architecture & Joinery Blueprint': { name: 'Full Interior Blueprint Package', description: 'Complete CAD floor plans, custom cabinetry specs, and material schedules.' },
+  'Bespoke Travertine & Fluted Walnut Low Table': { name: 'Stone & Walnut Coffee Table', description: 'Low coffee table crafted from natural stone and solid walnut.' },
+  'Editorial Portrait & Brand Session': { name: 'Portrait & Brand Photo Session', description: 'Half-day studio or on-location shoot with 75 edited high-resolution photos.' },
+  'The Destination Wedding Collection': { name: 'Full Wedding Photography Package', description: 'Full weekend wedding coverage with two photographers and a linen album.' },
+  '10-Year Archival Handbound Linen Monograph': { name: 'Handbound Linen Photo Album', description: 'Hand-sewn linen-bound fine art album printed on archival paper.' },
+};
+
+function simplifyProductDisplay(product: any) {
+  const simplified = SIMPLIFIED_PRODUCTS[product?.name];
+  return {
+    ...product,
+    name: simplified?.name || product.name,
+    description: simplified?.description || product.description,
+    category: SIMPLIFIED_CATEGORIES[product?.category] || product.category,
+  };
+}
+
 export function renderStorefrontHtml(
   siteName: string,
   slug: string,
   config: SiteConfig,
-  products: any[],
+  rawProducts: any[],
   apiBaseUrl = ''
 ): string {
+  const products = (rawProducts || []).map(simplifyProductDisplay);
   const cleanApiBase = apiBaseUrl.trim().replace(/\/+$/, '');
   const resolveAssetUrl = (url: string) =>
     cleanApiBase && url.startsWith('/uploads/') ? `${cleanApiBase}${url}` : url;
@@ -1007,7 +1056,7 @@ export function renderStorefrontHtml(
           { id: '2', label: 'Terms & Care', href: '#' },
           { id: '3', label: 'Privacy', href: '#' }
         ]).map((fl: any) => `<a href="${fl.href}" class="hover:text-[${primaryColor}]">${fl.label}</a>`).join('')}
-        <span class="font-semibold primary-accent">Powered by Verdant</span>
+        <span class="font-semibold primary-accent">Powered by Nexsite</span>
       </div>
     </div>
   </footer>

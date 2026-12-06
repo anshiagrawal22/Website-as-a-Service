@@ -93,7 +93,7 @@ export const NewWebsiteModal: React.FC<NewWebsiteModalProps> = ({
             <input
               type="text"
               required
-              placeholder="e.g. Sylvan Floral Studio"
+              placeholder="e.g. Modern Flower Shop"
               value={name}
               onChange={(e) => setName(e.target.value)}
               className="w-full rounded-xl border border-[#DCE0F5] bg-white px-3.5 py-2.5 text-sm text-[#1E1C24] placeholder:text-[#646074]/40 focus:outline-none focus:ring-2 focus:ring-[#AF4418]"

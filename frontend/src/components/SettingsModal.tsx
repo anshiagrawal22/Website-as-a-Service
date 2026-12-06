@@ -148,7 +148,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           {activeTab === 'domains' && (
             <div className="space-y-4 text-xs">
               <p className="text-[#646074]">
-                Manage DNS records and apex custom domains mapped to your Website as a Service websites.
+                Manage DNS records and custom domains mapped to your Nexsite websites.
               </p>
 
               {!loading && domains.length === 0 && <p className="rounded-xl border border-[#DCE0F5] bg-[#F2F3FB] p-4 text-[#646074]">No custom domains have been connected yet.</p>}

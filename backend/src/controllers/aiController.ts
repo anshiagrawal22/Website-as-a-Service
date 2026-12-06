@@ -15,7 +15,7 @@ export async function generateContent(req: Request, res: Response, next: NextFun
     if (apiKey) {
       try {
         const ai = new GoogleGenAI({ apiKey });
-        const systemPrompt = `You are a high-end luxury branding and copywriting expert for the Verdant Website as a Service platform.
+        const systemPrompt = `You are a concise, clear branding and copywriting assistant for Nexsite.
 Generate a concise, elegant, boutique-quality text output based on the following instructions.
 Keep your response polished, professional, and ready to use immediately without markdown formatting, quotes, or conversational filler.`;
 

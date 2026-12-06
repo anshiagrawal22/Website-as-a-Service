@@ -34,10 +34,10 @@ export const HelpDrawer: React.FC<HelpDrawerProps> = ({ isOpen, onClose }) => {
           <div className="rounded-2xl border border-[#DCE0F5] bg-[#F2F3FB] p-4 space-y-1.5">
             <div className="flex items-center gap-2 font-bold text-[#1E1C24]">
               <Compass className="h-4 w-4 text-[#AF4418]" />
-              <span>1. Getting Started with Website as a Service</span>
+              <span>1. Getting Started with Nexsite</span>
             </div>
             <p className="text-[#646074] leading-relaxed">
-              Click <span className="font-bold text-[#AF4418]">"＋ Start Building Your Website"</span> to launch a clean slate or choose from our curated boutique templates.
+              Click <span className="font-bold text-[#AF4418]">"＋ Start Building Your Website"</span> to start from scratch or choose one of our templates.
             </p>
           </div>
 
@@ -47,7 +47,7 @@ export const HelpDrawer: React.FC<HelpDrawerProps> = ({ isOpen, onClose }) => {
               <span>2. Completing Setup Tasks</span>
             </div>
             <p className="text-[#646074] leading-relaxed">
-              Track setup progress on each project card (e.g. Aurelia Boutique is at 80%). Click "Continue →" to configure product catalogs, theme styles, or connect payment gateways.
+              Track setup progress on your website card. Click "Continue →" to configure product catalogs, theme styles, or payment gateways.
             </p>
           </div>
 
@@ -65,7 +65,7 @@ export const HelpDrawer: React.FC<HelpDrawerProps> = ({ isOpen, onClose }) => {
         {/* Footer */}
         <div className="mt-auto pt-6 border-t border-[#DCE0F5]">
           <p className="text-[11px] text-[#646074] text-center">
-            Website as a Service Studio v2.4 · Need custom design assistance? <a href="#" className="underline font-bold text-[#AF4418]">Contact Concierge</a>
+            Nexsite · Need design assistance? <a href="#" className="underline font-bold text-[#AF4418]">Contact Support</a>
           </p>
         </div>
 

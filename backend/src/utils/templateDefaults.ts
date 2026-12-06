@@ -9,12 +9,12 @@ import { v4 as uuid } from 'uuid';
 // ─── Helper ───────────────────────────────────────────────────────────────────
 const id = () => Math.random().toString(36).slice(2, 10);
 
-// ─── Fashion / L'Atelier Studio ──────────────────────────────────────────────
+// ─── Minimal Editorial Store ─────────────────────────────────────────────────
 export const FASHION_CONFIG: SiteConfig = {
-  siteName: 'L\'Atelier Studio',
+  siteName: 'Minimal Editorial Store',
   logoUrl: '',
   faviconUrl: '',
-  tagline: 'Effortless silhouettes crafted in pure linen & botanical silks',
+  tagline: 'Minimalist clothing and essentials crafted from natural linen and silk',
   announcement: 'Free Worldwide Shipping on orders over $150 · Spring Capsule Live',
   showAnnouncement: true,
   theme: {
@@ -77,7 +77,7 @@ export const FASHION_CONFIG: SiteConfig = {
     },
   ],
   footer: {
-    text: '© 2026 L\'Atelier Studio. All rights reserved.',
+    text: '© 2026 Minimal Editorial Store. All rights reserved.',
     links: [
       { id: id(), label: 'Shipping Policy', href: '#' },
       { id: id(), label: 'Returns', href: '#' },
@@ -96,12 +96,12 @@ export const FASHION_CONFIG: SiteConfig = {
   },
 };
 
-// ─── Ceramics / Kanso Living ──────────────────────────────────────────────────
+// ─── Earthy Ceramic Store ────────────────────────────────────────────────────
 export const CERAMICS_CONFIG: SiteConfig = {
-  siteName: 'Kanso Living',
+  siteName: 'Earthy Ceramic Store',
   logoUrl: '',
   faviconUrl: '',
-  tagline: 'Hand-thrown stoneware & contemplative architectural pieces',
+  tagline: 'Handmade stoneware, ceramic tableware, and home decor',
   announcement: 'Limited Edition Stoneware Batch 04 Now Available',
   showAnnouncement: true,
   theme: {
@@ -149,7 +149,7 @@ export const CERAMICS_CONFIG: SiteConfig = {
       props: {
         eyebrow: 'The Studio',
         title: 'Slow Objects for Considered Spaces',
-        body: 'Kanso Living is a Seattle-based ceramics studio founded in 2019. We make functional objects — cups, vessels, and architectural wall pieces — each one wheel-thrown, bisque-fired, glazed, and kiln-fired by hand.',
+        body: 'We are a small ceramics studio making handmade functional objects — cups, vessels, and decorative pieces — wheel-thrown and kiln-fired in small batches.',
         imageUrl: '',
         imagePosition: 'left',
         variant: 'split',
@@ -165,7 +165,7 @@ export const CERAMICS_CONFIG: SiteConfig = {
     },
   ],
   footer: {
-    text: '© 2026 Kanso Living Co. All rights reserved.',
+    text: '© 2026 Earthy Ceramic Store. All rights reserved.',
     links: [
       { id: id(), label: 'Shipping', href: '#' },
       { id: id(), label: 'Care Guide', href: '#' },
@@ -184,12 +184,12 @@ export const CERAMICS_CONFIG: SiteConfig = {
   },
 };
 
-// ─── Minimal Portfolio / Solis Creative ──────────────────────────────────────
+// ─── Creative Studio Portfolio ───────────────────────────────────────────────
 export const PORTFOLIO_CONFIG: SiteConfig = {
-  siteName: 'Solis Creative',
+  siteName: 'Creative Studio Portfolio',
   logoUrl: '',
   faviconUrl: '',
-  tagline: 'Design & Architecture studio based in New York',
+  tagline: 'Clean portfolio and services showcase for design and creative studios',
   announcement: '',
   showAnnouncement: false,
   theme: {
@@ -264,7 +264,7 @@ export const PORTFOLIO_CONFIG: SiteConfig = {
     },
   ],
   footer: {
-    text: '© 2026 Solis Creative Studio. All rights reserved.',
+    text: '© 2026 Creative Studio Portfolio. All rights reserved.',
     links: [
       { id: id(), label: 'Privacy', href: '#' },
       { id: id(), label: 'Colophon', href: '#' },
@@ -282,12 +282,12 @@ export const PORTFOLIO_CONFIG: SiteConfig = {
   },
 };
 
-// ─── Winery / Domaine Lefèvre ────────────────────────────────────────────────
+// ─── Vineyard & Winery ───────────────────────────────────────────────────────
 export const WINERY_CONFIG: SiteConfig = {
-  siteName: 'Domaine Lefèvre',
+  siteName: 'Vineyard & Winery',
   logoUrl: '',
   faviconUrl: '',
-  tagline: 'Handcrafted biodynamic vintages from the limestone slopes of Côte d\'Or',
+  tagline: 'Small-batch estate wines, cellar tastings, and vineyard reservations',
   announcement: 'Complimentary shipping on allocations of 6 bottles or more · 2022 Grand Cru Release',
   showAnnouncement: true,
   theme: {
@@ -447,7 +447,7 @@ export const WINERY_CONFIG: SiteConfig = {
     },
   ],
   footer: {
-    text: '© 2026 Domaine Lefèvre Viticulteurs. Please enjoy responsibly.',
+    text: '© 2026 Vineyard & Winery. Please enjoy responsibly.',
     links: [
       { id: id(), label: 'Cellar Guild Terms', href: '#' },
       { id: id(), label: 'Shipping & Temperature Control', href: '#' },
@@ -466,12 +466,12 @@ export const WINERY_CONFIG: SiteConfig = {
   },
 };
 
-// ─── Bakery / Levain & Co. ───────────────────────────────────────────────────
+// ─── Artisan Bakery ──────────────────────────────────────────────────────────
 export const BAKERY_CONFIG: SiteConfig = {
-  siteName: 'Levain & Co.',
+  siteName: 'Artisan Bakery',
   logoUrl: '',
   faviconUrl: '',
-  tagline: 'Stoneground heritage flour, 36-hour cold fermentation & wild hearth loaves',
+  tagline: 'Fresh daily sourdough bread, pastries, and seasonal bakes',
   announcement: 'Weekend Bake Schedule Live: Fresh Country Loaves out of the hearth at 7:30 AM',
   showAnnouncement: true,
   theme: {
@@ -643,7 +643,7 @@ export const BAKERY_CONFIG: SiteConfig = {
     },
   ],
   footer: {
-    text: '© 2026 Levain & Co. Artisanal Bakery. Baked with uncompromised integrity.',
+    text: '© 2026 Artisan Bakery. All rights reserved.',
     links: [
       { id: id(), label: 'Flour Sourcing Map', href: '#' },
       { id: id(), label: 'Allergen Information', href: '#' },
@@ -662,12 +662,12 @@ export const BAKERY_CONFIG: SiteConfig = {
   },
 };
 
-// ─── Interior Design / Forma Studio ──────────────────────────────────────────
+// ─── Modern Architecture Portfolio ───────────────────────────────────────────
 export const INTERIOR_CONFIG: SiteConfig = {
-  siteName: 'Forma Studio',
+  siteName: 'Modern Architecture Portfolio',
   logoUrl: '',
   faviconUrl: '',
-  tagline: 'Quiet luxury, architectural restraint, and curated residential interiors',
+  tagline: 'Residential architecture, interior design, and consultation showcase',
   announcement: '2026 Architectural Monograph "Spaces of Stillness" Available for Pre-order',
   showAnnouncement: true,
   theme: {
@@ -881,7 +881,7 @@ export const INTERIOR_CONFIG: SiteConfig = {
     },
   ],
   footer: {
-    text: '© 2026 Forma Studio Architecture & Interiors. Milan · Paris · New York.',
+    text: '© 2026 Modern Architecture Portfolio. All rights reserved.',
     links: [
       { id: id(), label: 'Monograph Publications', href: '#' },
       { id: id(), label: 'Artisan Atelier Network', href: '#' },
@@ -900,12 +900,12 @@ export const INTERIOR_CONFIG: SiteConfig = {
   },
 };
 
-// ─── Photography / Prism Photography ─────────────────────────────────────────
+// ─── Editorial Photography Portfolio ─────────────────────────────────────────
 export const PHOTOGRAPHY_CONFIG: SiteConfig = {
-  siteName: 'Prism Photography',
+  siteName: 'Editorial Photography Portfolio',
   logoUrl: '',
   faviconUrl: '',
-  tagline: 'Fine art editorial commissions, bridal stories & intimate medium format imagery',
+  tagline: 'Photography portfolio for portraits, weddings, and editorial collections',
   announcement: 'Now booking 2026 Destination Weddings across Europe, Japan & California',
   showAnnouncement: true,
   theme: {
@@ -1126,7 +1126,7 @@ export const PHOTOGRAPHY_CONFIG: SiteConfig = {
     },
   ],
   footer: {
-    text: '© 2026 Prism Photography Ltd. Capturing beauty with intention worldwide.',
+    text: '© 2026 Editorial Photography Portfolio. All rights reserved.',
     links: [
       { id: id(), label: 'Client Gallery Portal', href: '#' },
       { id: id(), label: 'Film Laboratory Notes', href: '#' },

@@ -23,7 +23,7 @@ function getTransporter() {
 
 export async function sendEmail(payload: EmailPayload): Promise<{ sent: boolean; preview: boolean }> {
   const transporter = getTransporter();
-  const from = process.env.SMTP_FROM || 'Verdant Studio <noreply@verdant.local>';
+  const from = process.env.SMTP_FROM || 'Nexsite <noreply@nexsite.local>';
 
   if (!transporter) {
     if (process.env.NODE_ENV !== 'test') {
@@ -50,16 +50,16 @@ export async function sendEmail(payload: EmailPayload): Promise<{ sent: boolean;
 export async function sendWelcomeEmail(to: string, name: string) {
   return sendEmail({
     to,
-    subject: 'Welcome to Verdant Studio',
-    text: `Hi ${name},\n\nWelcome to Verdant Studio! Your workspace is ready to create and publish your storefront.\n\n— Verdant Studio`,
-    html: `<p>Hi ${name},</p><p>Welcome to <strong>Verdant Studio</strong>! Your workspace is ready to create and publish your storefront.</p>`,
+    subject: 'Welcome to Nexsite',
+    text: `Hi ${name},\n\nWelcome to Nexsite! Your workspace is ready to create and publish your website.\n\n— Nexsite`,
+    html: `<p>Hi ${name},</p><p>Welcome to <strong>Nexsite</strong>! Your workspace is ready to create and publish your website.</p>`,
   });
 }
 
 export async function sendPasswordResetEmail(to: string, name: string, resetUrl: string) {
   return sendEmail({
     to,
-    subject: 'Reset your Verdant Studio password',
+    subject: 'Reset your Nexsite password',
     text: `Hi ${name},\n\nUse this link within 30 minutes to reset your password:\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
     html: `<p>Hi ${name},</p><p>Click the link below within 30 minutes to reset your password:</p><p><a href="${resetUrl}">${resetUrl}</a></p><p>If you did not request this, you can safely ignore this email.</p>`,
   });

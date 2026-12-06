@@ -87,7 +87,7 @@ if (process.env.NODE_ENV !== 'production') {
 app.get('/api/health', (_req: Request, res: Response) => {
   res.status(200).json({
     status: 'ok',
-    service: 'Verdant Website Builder API',
+    service: 'Nexsite API',
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
   });
@@ -133,7 +133,7 @@ if (process.env.NODE_ENV !== 'test') {
   app.listen(PORT, () => {
     console.log(`
 ╔═══════════════════════════════════════════════════════════════╗
-║   🌿 Verdant Website Builder API                              ║
+║   Nexsite API                                                   ║
 ║   Port  : ${PORT}                                                ║
 ║   Health: http://localhost:${PORT}/api/health                    ║
 ╚═══════════════════════════════════════════════════════════════╝

@@ -4,8 +4,51 @@ import { AppError } from '../middlewares/errorHandler.js';
 import type { SiteConfig } from '../utils/siteConfig.js';
 import { renderStorefrontHtml } from '../utils/storefrontRenderer.js';
 
+const SIMPLIFIED_TEMPLATE_META: Record<string, { name: string; description: string }> = {
+  'boutique-chic': {
+    name: 'Minimal Editorial Store',
+    description: 'Minimalist fashion store with clean serif typography and warm terracotta accents.',
+  },
+  'kanso-ceramics': {
+    name: 'Earthy Ceramic Store',
+    description: 'Warm earth-toned storefront built for handmade ceramics and home goods.',
+  },
+  'solis-portfolio': {
+    name: 'Creative Studio Portfolio',
+    description: 'Clean grid portfolio for design studios, creative teams, and showcases.',
+  },
+  'domaine-winery': {
+    name: 'Vineyard & Winery',
+    description: 'Warm vineyard layout with wine listings, tasting hours, and booking form.',
+  },
+  'levain-bakery': {
+    name: 'Artisan Bakery',
+    description: 'Warm-toned bakery store featuring daily menu items, hours, and preorder info.',
+  },
+  'forma-interior': {
+    name: 'Modern Architecture Portfolio',
+    description: 'Clean architectural portfolio for residential projects, services, and consultations.',
+  },
+  'prism-photography': {
+    name: 'Editorial Photography Portfolio',
+    description: 'Dark gallery portfolio with photo collections, lightbox viewer, and booking form.',
+  },
+};
+
 function parseSiteConfig(json: string): SiteConfig {
   try { return JSON.parse(json); } catch { return {} as SiteConfig; }
+}
+
+function formatTemplate(t: any) {
+  const override = SIMPLIFIED_TEMPLATE_META[t.id];
+  return {
+    id: t.id,
+    name: override?.name || t.name,
+    category: t.category,
+    description: override?.description || t.description,
+    popularity: '',
+    palette: typeof t.palette === 'string' ? JSON.parse(t.palette) : t.palette,
+  };
 }
 
 export async function getAllTemplates(_req: Request, res: Response, next: NextFunction): Promise<void> {
@@ -14,14 +57,7 @@ export async function getAllTemplates(_req: Request, res: Response, next: NextFu
       orderBy: { createdAt: 'asc' },
     });
 
-    const formatted = templates.map((t) => ({
-      id: t.id,
-      name: t.name,
-      category: t.category,
-      description: t.description,
-      popularity: t.popularity,
-      palette: typeof t.palette === 'string' ? JSON.parse(t.palette) : t.palette,
-    }));
+    const formatted = templates.map(formatTemplate);
 
     res.status(200).json({
       success: true,
@@ -40,7 +76,12 @@ export async function previewTemplate(req: Request, res: Response, next: NextFun
     const template = await prisma.template.findUnique({ where: { id } });
     if (!template) throw new AppError(`Template '${id}' not found.`, 404);
 
+    const override = SIMPLIFIED_TEMPLATE_META[template.id];
+    const displayName = override?.name || template.name;
     const config = parseSiteConfig(template.defaultConfig);
+    if (override?.name) {
+      config.siteName = override.name;
+    }
 
     // Show real products from a published site built on this template, when one exists
     const exampleSite = await prisma.site.findFirst({
@@ -59,7 +100,7 @@ export async function previewTemplate(req: Request, res: Response, next: NextFun
       images: JSON.parse(p.images || '[]'),
     }));
 
-    res.send(renderStorefrontHtml(config.siteName || template.name, `template-${template.id}`, config, products));
+    res.send(renderStorefrontHtml(displayName, `template-${template.id}`, config, products));
   } catch (err) {
     next(err);
   }
@@ -78,14 +119,7 @@ export async function getTemplateById(req: Request, res: Response, next: NextFun
 
     res.status(200).json({
       success: true,
-      template: {
-        id: template.id,
-        name: template.name,
-        category: template.category,
-        description: template.description,
-        popularity: template.popularity,
-        palette: typeof template.palette === 'string' ? JSON.parse(template.palette) : template.palette,
-      },
+      template: formatTemplate(template),
     });
   } catch (err) {
     next(err);

@@ -52,13 +52,13 @@ export const ContinueBuildingCard: React.FC<ContinueBuildingCardProps> = ({
             {/* Website Mockup Mini-Navigation */}
             <div>
               <div className="flex items-center justify-between border-b border-[#DCE0F5] pb-2">
-                <div className="font-serif text-sm sm:text-base font-bold tracking-tight text-[#1E1C24]">
-                  A U R E L I A
+                <div className="font-serif text-sm sm:text-base font-bold tracking-tight text-[#1E1C24] truncate max-w-[140px]">
+                  {project.name}
                 </div>
                 <div className="flex items-center gap-3 text-[10px] sm:text-xs text-[#646074]">
-                  <span className="font-medium hover:text-[#AF4418]">Collection</span>
-                  <span className="font-medium hover:text-[#AF4418]">Editorial</span>
-                  <span className="font-medium hover:text-[#AF4418]">Atelier</span>
+                  <span className="font-medium hover:text-[#AF4418]">Catalog</span>
+                  <span className="font-medium hover:text-[#AF4418]">About</span>
+                  <span className="font-medium hover:text-[#AF4418]">Contact</span>
                 </div>
                 <div className="text-[10px] font-semibold text-[#AF4418] bg-[#FCEEE8] border border-[#F3D5C8] px-2 py-0.5 rounded-md">
                   Bag (0)
@@ -69,20 +69,20 @@ export const ContinueBuildingCard: React.FC<ContinueBuildingCardProps> = ({
               <div className="mt-2.5 rounded-xl bg-gradient-to-br from-[#FCEEE8] via-[#FFFFFF] to-[#EAEBFA] p-3 sm:p-3.5 border border-[#DCE0F5]">
                 <div className="max-w-[85%]">
                   <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider text-[#AF4418]">
-                    Spring / Summer Capsule 2026
+                    {project.category}
                   </span>
-                  <h4 className="font-serif text-xs sm:text-sm font-semibold text-[#1E1C24] mt-0.5 leading-tight">
-                    Terracotta Linens & Mineral Silks
+                  <h4 className="font-serif text-xs sm:text-sm font-semibold text-[#1E1C24] mt-0.5 leading-tight truncate">
+                    {project.businessInfo?.customHeroHeadline || project.name}
                   </h4>
                   <p className="mt-1 text-[9px] sm:text-[10px] text-[#646074] line-clamp-1">
-                    Thoughtfully tailored garments inspired by natural earthen textures.
+                    {project.businessInfo?.description || project.thumbnailTheme?.subtitle || 'Clean website layout ready to customize and publish.'}
                   </p>
                   <div className="mt-2 flex items-center gap-2">
                     <span className="inline-block rounded-lg bg-[#AF4418] px-2 py-0.5 text-[9px] sm:text-[10px] font-semibold text-[#FFFFFF]">
-                      Shop Collection
+                      Explore
                     </span>
                     <span className="text-[9px] sm:text-[10px] font-medium text-[#646074]">
-                      Read Story →
+                      Learn More →
                     </span>
                   </div>
                 </div>

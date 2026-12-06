@@ -14,7 +14,7 @@ const DEFAULT_PLANS = [
       'Standard Checkout & COD support',
       'Mobile-responsive layouts',
       'Basic inquiry form capture',
-      'Verdant badge on footer'
+      'Nexsite badge on footer'
     ]),
     cta: 'Get Started Free',
     ctaHref: '/app',
@@ -37,7 +37,7 @@ const DEFAULT_PLANS = [
       'All 7 Designer Templates & Custom CSS',
       'Advanced Inquiries & Booking Manager',
       'Coupon Codes & Volume Discounts',
-      'Remove Verdant Branding',
+      'Remove Nexsite Branding',
       'Priority Email & Chat Support'
     ]),
     cta: 'Start 14-Day Free Trial',
@@ -89,22 +89,28 @@ export async function getPricingPlans(_req: Request, res: Response, next: NextFu
       });
     }
 
-    const formatted = plans.map(p => ({
-      id: p.id,
-      name: p.name,
-      tagline: p.tagline,
-      monthlyPrice: p.monthlyPrice,
-      yearlyPrice: p.yearlyPrice,
-      isPopular: p.isPopular,
-      features: typeof p.features === 'string' ? JSON.parse(p.features) : p.features,
-      cta: p.cta,
-      ctaHref: p.ctaHref,
-      sortOrder: p.sortOrder,
-      maxSites: p.maxSites,
-      maxProductsPerSite: p.maxProductsPerSite,
-      allowCustomDomains: p.allowCustomDomains,
-      allowOnlinePayments: p.allowOnlinePayments,
-    }));
+    const formatted = plans.map(p => {
+      const rawFeatures = typeof p.features === 'string' ? JSON.parse(p.features) : p.features;
+      const features = Array.isArray(rawFeatures)
+        ? rawFeatures.map((f: string) => (typeof f === 'string' ? f.replace(/Verdant/g, 'Nexsite') : f))
+        : rawFeatures;
+      return {
+        id: p.id,
+        name: p.name,
+        tagline: p.tagline,
+        monthlyPrice: p.monthlyPrice,
+        yearlyPrice: p.yearlyPrice,
+        isPopular: p.isPopular,
+        features,
+        cta: p.cta,
+        ctaHref: p.ctaHref,
+        sortOrder: p.sortOrder,
+        maxSites: p.maxSites,
+        maxProductsPerSite: p.maxProductsPerSite,
+        allowCustomDomains: p.allowCustomDomains,
+        allowOnlinePayments: p.allowOnlinePayments,
+      };
+    });
 
     res.status(200).json({
       success: true,
