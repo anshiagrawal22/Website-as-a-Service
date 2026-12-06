@@ -5,11 +5,21 @@ import { AppError } from '../middlewares/errorHandler.js';
 import type { SiteConfig } from '../utils/siteConfig.js';
 import { renderStorefrontHtml } from '../utils/storefrontRenderer.js';
 import { deploySiteToVercel, getPublicBackendUrl, getRenderServiceStatus } from '../services/deploymentService.js';
+import { assertCanCreateSite } from '../services/planGuard.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
+const SITE_INCLUDE = {
+  template: { select: { category: true } },
+  _count: { select: { products: true } },
+} as const;
+
 function parseSiteConfig(json: string): SiteConfig {
   try { return JSON.parse(json); } catch { return {} as SiteConfig; }
+}
+
+function parseJsonArray(json: string | null | undefined): any[] {
+  try { return JSON.parse(json || '[]'); } catch { return []; }
 }
 
 function formatSite(site: any, includeConfig = true) {
@@ -20,17 +30,82 @@ function formatSite(site: any, includeConfig = true) {
   const deployment = published?.deployment;
   const isPublished = site.status === 'published';
 
+  const preferences = (draft as any).businessPreferences || {};
+  const businessDetails = (draft as any).businessDetails || {};
+  const productsCount = site._count?.products ?? (site.products?.length || 0);
+  const resolvedCategory =
+    (site.category && site.category !== 'General' ? site.category : undefined) ||
+    (draft as any).category ||
+    site.template?.category ||
+    'General';
+
+  const defaultSteps = [
+    { title: 'Brand styling & visual theme', completed: !!draft.theme?.primaryColor },
+    { title: 'Add navigation & header layout', completed: (draft.navLinks?.length || 0) > 0 },
+    { title: 'Curate product catalog & editorial gallery', completed: productsCount > 0 },
+    { title: 'Connect custom domain', completed: false },
+    { title: 'Payment gateway & checkout policies', completed: false },
+  ];
+
+  const steps = (draft as any).setupSteps || defaultSteps;
+  const completedCount = steps.filter((s: any) => s.completed).length;
+  const progress = Math.round((completedCount / steps.length) * 100);
+
+  const heroSection = draft.sections?.find(s => s.type === 'hero');
+  const heroProps: any = heroSection?.props || {};
+
   return {
     id: site.id,
     slug: site.slug,
     name: site.name,
+    category: resolvedCategory,
     status: site.status,
+    progress,
+    lastEdited: 'Just now',
     publishedAt: site.publishedAt,
+    url: isPublished ? (deployment?.url || undefined) : undefined,
     publishedUrl: isPublished ? (deployment?.url || undefined) : undefined,
     deploymentId: isPublished ? deployment?.deploymentId : undefined,
     deploymentStatus: isPublished ? deployment?.status : undefined,
     deployedAt: isPublished ? deployment?.deployedAt : undefined,
+    customDomain: undefined,
+    urlSlug: site.slug,
     templateId: site.templateId,
+    activeTemplate: site.templateId || 'boutique-chic',
+    primaryColor: draft.theme?.primaryColor || '#AF4418',
+    announcement: draft.announcement || '',
+    showHero: draft.sections?.find(s => s.type === 'hero')?.visible ?? true,
+    showProducts: draft.sections?.find(s => s.type === 'product-grid')?.visible ?? true,
+    showAbout: draft.sections?.find(s => s.type === 'about')?.visible ?? true,
+    showContact: draft.sections?.find(s => s.type === 'contact')?.visible ?? true,
+    thumbnailTheme: {
+      bg: draft.theme?.bgColor || '#FFFFFF',
+      accent: draft.theme?.primaryColor || '#AF4418',
+      text: draft.theme?.textColor || '#1E1C24',
+      headline: site.name,
+      subtitle: draft.tagline || '',
+    },
+    setupSteps: steps,
+    businessInfo: {
+      businessName: site.name,
+      category: resolvedCategory,
+      description: draft.tagline || '',
+      logoUrl: draft.logoUrl || '',
+      email: draft.contact?.email || '',
+      phone: draft.contact?.phone || '',
+      streetAddress: draft.contact?.address || '',
+      city: businessDetails.city || '',
+      stateProvince: businessDetails.stateProvince || '',
+      operatingHours: draft.contact?.hours || 'Mon - Sat: 10:00 AM – 6:30 PM',
+      whatsappNumber: draft.socials?.whatsapp || '',
+      instagramUrl: draft.socials?.instagram || '',
+      facebookUrl: draft.socials?.facebook || '',
+      otherWebsiteUrl: preferences.otherWebsiteUrl || '',
+      currency: preferences.currency || '$ USD (United States Dollar)',
+      displayPrices: preferences.displayPrices ?? true,
+      displayContactForm: preferences.displayContactForm ?? true,
+      customHeroHeadline: heroProps.headline || '',
+    },
     createdAt: site.createdAt,
     updatedAt: site.updatedAt,
     ...(includeConfig ? { draftConfig: draft, publishedConfig: published } : {}),
@@ -42,19 +117,17 @@ function formatSite(site: any, includeConfig = true) {
 export async function getSites(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     if (!req.user) throw new AppError('Authentication required.', 401);
+    const status = req.query.status as string | undefined;
+    const where: any = { userId: req.user.id };
+    if (status) where.status = status;
 
     const sites = await prisma.site.findMany({
-      where: { userId: req.user.id },
+      where,
       orderBy: { updatedAt: 'desc' },
-      select: {
-        id: true, slug: true, name: true, status: true,
-        publishedAt: true, templateId: true, createdAt: true, updatedAt: true,
-        draftConfig: true,
-        _count: { select: { products: true } },
-      },
+      include: SITE_INCLUDE,
     });
 
-    res.json({ success: true, sites: sites.map(s => formatSite(s, true)) });
+    res.json({ success: true, count: sites.length, sites: sites.map(s => formatSite(s, true)) });
   } catch (err) { next(err); }
 }
 
@@ -67,6 +140,7 @@ export async function getSiteById(req: AuthRequest, res: Response, next: NextFun
 
     const site = await prisma.site.findFirst({
       where: { OR: [{ id }, { slug: id }], userId: req.user.id },
+      include: SITE_INCLUDE,
     });
     if (!site) throw new AppError('Site not found.', 404);
 
@@ -79,45 +153,197 @@ export async function getSiteById(req: AuthRequest, res: Response, next: NextFun
 export async function createSite(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   try {
     if (!req.user) throw new AppError('Authentication required.', 401);
+    await assertCanCreateSite(req.user.id);
 
-    const { name, templateId, draftConfig } = req.body;
+    const { id, name, category, templateId, activeTemplate, primaryColor, businessInfo, draftConfig } = req.body;
     if (!name) throw new AppError('Site name is required.', 400);
 
-    // Generate unique slug
-    const baseSlug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    let slug = baseSlug;
-    let counter = 1;
-    while (await prisma.site.findUnique({ where: { slug } })) {
-      slug = `${baseSlug}-${counter++}`;
-    }
+    const baseSlug = (id || name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'site';
+
+    const chosenTemplateId = templateId || activeTemplate || null;
+    const tpl = chosenTemplateId
+      ? await prisma.template.findUnique({ where: { id: chosenTemplateId } })
+      : null;
 
     // Resolve starting config
     let startConfig: SiteConfig;
     if (draftConfig) {
       startConfig = typeof draftConfig === 'string' ? JSON.parse(draftConfig) : draftConfig;
-    } else if (templateId) {
-      const tpl = await prisma.template.findUnique({ where: { id: templateId } });
-      startConfig = tpl ? parseSiteConfig(tpl.defaultConfig) : {} as SiteConfig;
+    } else if (tpl) {
+      startConfig = parseSiteConfig(tpl.defaultConfig);
     } else {
       startConfig = {} as SiteConfig;
     }
 
-    // Always stamp the correct site name
-    startConfig.siteName = name;
+    // Always stamp the correct site name & category
+    startConfig.siteName = name.trim();
+    if (businessInfo?.description) {
+      startConfig.tagline = businessInfo.description;
+    }
+    const resolvedCategory = category || (startConfig as any).category || tpl?.category || 'General';
+    (startConfig as any).category = resolvedCategory;
+    if (primaryColor && startConfig.theme) {
+      startConfig.theme.primaryColor = primaryColor;
+    }
 
-    const site = await prisma.site.create({
-      data: {
-        userId: req.user.id,
-        templateId: templateId || null,
-        name: name.trim(),
-        slug,
-        status: 'draft',
-        draftConfig: JSON.stringify(startConfig),
-        publishedConfig: '{}',
-      },
-    });
+    let site: any = null;
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const slug = attempt === 0 ? baseSlug : `${baseSlug}-${attempt}`;
+      try {
+        site = await prisma.site.create({
+          data: {
+            userId: req.user.id,
+            templateId: tpl ? chosenTemplateId : null,
+            name: name.trim(),
+            slug,
+            category: resolvedCategory,
+            status: 'draft',
+            draftConfig: JSON.stringify(startConfig),
+            publishedConfig: '{}',
+          },
+          include: SITE_INCLUDE,
+        });
+        break;
+      } catch (err: any) {
+        if (err?.code === 'P2002' && attempt < 9) continue;
+        throw err;
+      }
+    }
 
     res.status(201).json({ success: true, site: formatSite(site) });
+  } catch (err) { next(err); }
+}
+
+// ─── Update site summary / toggles ────────────────────────────────────────────
+
+export async function updateSite(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) throw new AppError('Authentication required.', 401);
+    const { id } = req.params;
+    const body = req.body;
+
+    const site = await prisma.site.findFirst({
+      where: { OR: [{ id }, { slug: id }], userId: req.user.id },
+    });
+    if (!site) throw new AppError('Site not found.', 404);
+
+    const draft = parseSiteConfig(site.draftConfig);
+
+    if (body.name) {
+      site.name = body.name;
+      draft.siteName = body.name;
+    }
+    if (body.category !== undefined) {
+      (draft as any).category = body.category;
+    }
+    if (body.primaryColor && draft.theme) {
+      draft.theme.primaryColor = body.primaryColor;
+    }
+    if (body.announcement !== undefined) {
+      draft.announcement = body.announcement;
+    }
+    if (body.setupSteps) {
+      (draft as any).setupSteps = body.setupSteps;
+    }
+    if (body.showHero !== undefined) {
+      const h = draft.sections?.find(s => s.type === 'hero');
+      if (h) h.visible = body.showHero;
+    }
+    if (body.showProducts !== undefined) {
+      const p = draft.sections?.find(s => s.type === 'product-grid');
+      if (p) p.visible = body.showProducts;
+    }
+    if (body.showAbout !== undefined) {
+      const a = draft.sections?.find(s => s.type === 'about');
+      if (a) a.visible = body.showAbout;
+    }
+    if (body.showContact !== undefined) {
+      const c = draft.sections?.find(s => s.type === 'contact');
+      if (c) c.visible = body.showContact;
+    }
+
+    const updated = await prisma.site.update({
+      where: { id: site.id },
+      data: {
+        name: site.name,
+        ...(body.category !== undefined ? { category: body.category } : {}),
+        draftConfig: JSON.stringify(draft),
+      },
+      include: SITE_INCLUDE,
+    });
+
+    res.json({ success: true, site: formatSite(updated) });
+  } catch (err) { next(err); }
+}
+
+// ─── Update business info ─────────────────────────────────────────────────────
+
+export async function updateSiteBusinessInfo(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) throw new AppError('Authentication required.', 401);
+    const { id } = req.params;
+    const { updatedInfo, updatedName } = req.body;
+
+    const site = await prisma.site.findFirst({
+      where: { OR: [{ id }, { slug: id }], userId: req.user.id },
+    });
+    if (!site) throw new AppError('Site not found.', 404);
+
+    const draft = parseSiteConfig(site.draftConfig);
+
+    if (updatedName) {
+      site.name = updatedName;
+      draft.siteName = updatedName;
+    }
+    if (updatedInfo) {
+      if (updatedInfo.category !== undefined) (draft as any).category = updatedInfo.category;
+      if (updatedInfo.description !== undefined) draft.tagline = updatedInfo.description;
+      if (updatedInfo.logoUrl !== undefined) draft.logoUrl = updatedInfo.logoUrl;
+      if (['email', 'phone', 'streetAddress', 'operatingHours', 'city', 'stateProvince'].some(key => updatedInfo[key] !== undefined)) {
+        draft.contact = {
+          ...draft.contact,
+          email: updatedInfo.email ?? draft.contact?.email ?? '',
+          phone: updatedInfo.phone ?? draft.contact?.phone ?? '',
+          address: updatedInfo.streetAddress ?? draft.contact?.address ?? '',
+          hours: updatedInfo.operatingHours ?? draft.contact?.hours ?? '',
+        };
+        (draft as any).businessDetails = {
+          ...(draft as any).businessDetails,
+          ...(updatedInfo.city !== undefined ? { city: updatedInfo.city } : {}),
+          ...(updatedInfo.stateProvince !== undefined ? { stateProvince: updatedInfo.stateProvince } : {}),
+        };
+      }
+      if (['instagramUrl', 'facebookUrl', 'whatsappNumber'].some(key => updatedInfo[key] !== undefined)) {
+        draft.socials = {
+          instagram: updatedInfo.instagramUrl ?? draft.socials?.instagram,
+          facebook: updatedInfo.facebookUrl ?? draft.socials?.facebook,
+          whatsapp: updatedInfo.whatsappNumber ?? draft.socials?.whatsapp,
+        };
+      }
+      (draft as any).businessPreferences = {
+        ...(draft as any).businessPreferences,
+        ...(updatedInfo.currency !== undefined ? { currency: updatedInfo.currency } : {}),
+        ...(updatedInfo.displayPrices !== undefined ? { displayPrices: updatedInfo.displayPrices } : {}),
+        ...(updatedInfo.displayContactForm !== undefined ? { displayContactForm: updatedInfo.displayContactForm } : {}),
+        ...(updatedInfo.otherWebsiteUrl !== undefined ? { otherWebsiteUrl: updatedInfo.otherWebsiteUrl } : {}),
+      };
+      const hero = draft.sections?.find(s => s.type === 'hero');
+      if (hero && updatedInfo.customHeroHeadline !== undefined) {
+        (hero.props as any).headline = updatedInfo.customHeroHeadline;
+      }
+    }
+
+    const updated = await prisma.site.update({
+      where: { id: site.id },
+      data: {
+        name: site.name,
+        ...(updatedInfo?.category !== undefined ? { category: updatedInfo.category } : {}),
+        draftConfig: JSON.stringify(draft),
+      },
+      include: SITE_INCLUDE,
+    });
+
+    res.json({ success: true, site: formatSite(updated) });
   } catch (err) { next(err); }
 }
 
@@ -163,23 +389,24 @@ export async function saveSiteConfig(req: AuthRequest, res: Response, next: Next
 
     // Optionally save a version snapshot first
     if (createVersion) {
-      await prisma.siteVersion.create({
-        data: {
-          siteId: site.id,
-          label: versionLabel || 'Auto-saved',
-          configSnapshot: site.draftConfig, // snapshot the OLD config before overwriting
-        },
+      await prisma.$transaction(async (tx) => {
+        await tx.siteVersion.create({
+          data: {
+            siteId: site.id,
+            label: versionLabel || 'Auto-saved',
+            configSnapshot: site.draftConfig,
+          },
+        });
+        const versions = await tx.siteVersion.findMany({
+          where: { siteId: site.id },
+          orderBy: { createdAt: 'desc' },
+          select: { id: true },
+        });
+        if (versions.length > 20) {
+          const toDelete = versions.slice(20).map(v => v.id);
+          await tx.siteVersion.deleteMany({ where: { id: { in: toDelete } } });
+        }
       });
-      // Keep only last 20 versions
-      const versions = await prisma.siteVersion.findMany({
-        where: { siteId: site.id },
-        orderBy: { createdAt: 'desc' },
-        select: { id: true },
-      });
-      if (versions.length > 20) {
-        const toDelete = versions.slice(20).map(v => v.id);
-        await prisma.siteVersion.deleteMany({ where: { id: { in: toDelete } } });
-      }
     }
 
     const updated = await prisma.site.update({
@@ -223,7 +450,7 @@ export async function publishSite(req: AuthRequest, res: Response, next: NextFun
       discountPrice: p.discountPrice,
       category: p.category,
       stockQty: p.stockQty,
-      images: JSON.parse(p.images || '[]'),
+      images: parseJsonArray(p.images),
     }));
 
     const html = renderStorefrontHtml(site.name, site.slug, mergedConfig, formattedProducts, getPublicBackendUrl());
@@ -443,7 +670,7 @@ export async function getPublicSite(req: AuthRequest, res: Response, next: NextF
       discountPrice: p.discountPrice,
       category: p.category,
       stockQty: p.stockQty,
-      images: JSON.parse(p.images || '[]'),
+      images: parseJsonArray(p.images),
     }));
 
     if (req.accepts('html')) {

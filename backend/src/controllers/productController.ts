@@ -4,6 +4,7 @@ import { AuthRequest } from '../middlewares/auth.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import { storage, upload, generateFilename } from '../utils/storage.js';
 import type { ProductImage } from '../utils/siteConfig.js';
+import { assertCanCreateProduct } from '../services/planGuard.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -119,6 +120,7 @@ export async function createProduct(req: AuthRequest, res: Response, next: NextF
     if (!req.user) throw new AppError('Authentication required.', 401);
     const { siteId } = req.params;
     const site = await assertSiteOwner(siteId, req.user.id);
+    await assertCanCreateProduct(req.user.id, site.id);
 
     const { name, description, price, discountPrice, category, stockQty, status } = req.body;
     if (!name) throw new AppError('Product name is required.', 400);
@@ -343,6 +345,7 @@ export async function reorderProducts(req: AuthRequest, res: Response, next: Nex
     if (!req.user) throw new AppError('Authentication required.', 401);
     const { siteId } = req.params;
     const site = await assertSiteOwner(siteId, req.user.id);
+    await assertCanCreateProduct(req.user.id, site.id);
 
     const { order } = req.body; // array of product IDs in order
     if (!Array.isArray(order)) throw new AppError('Order array of product IDs is required.', 400);

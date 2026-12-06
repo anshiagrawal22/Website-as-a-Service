@@ -1,5 +1,6 @@
 import express, { Request, Response } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import dotenv from 'dotenv';
 import path from 'path';
 import fs from 'fs';
@@ -16,8 +17,6 @@ import domainRoutes from './routes/domainRoutes.js';
 import aiRoutes from './routes/aiRoutes.js';
 import storeRoutes from './routes/storeRoutes.js';
 import pricingRoutes from './routes/pricingRoutes.js';
-// Legacy project routes kept for backward-compat during migration
-import projectRoutes from './routes/projectRoutes.js';
 import { errorHandler } from './middlewares/errorHandler.js';
 
 dotenv.config();
@@ -27,7 +26,13 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = process.env.PORT || 5001;
-const CORS_ORIGIN = process.env.CORS_ORIGIN || 'http://localhost:3000';
+const ALLOWED_ORIGINS = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:3000')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.set('trust proxy', 1);
+app.use(helmet({ contentSecurityPolicy: false }));
 
 // ─── Ensure uploads directory exists ─────────────────────────────────────────
 const uploadsDir = process.env.UPLOADS_DIR
@@ -43,14 +48,17 @@ app.use(
   cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
+      if (ALLOWED_ORIGINS.includes(origin)) return callback(null, true);
       if (
-        origin === CORS_ORIGIN ||
-        origin.startsWith('http://localhost:') ||
-        origin.startsWith('http://127.0.0.1:')
+        process.env.NODE_ENV !== 'production' &&
+        (origin.startsWith('http://localhost:') || origin.startsWith('http://127.0.0.1:'))
       ) {
         return callback(null, true);
       }
-      return callback(null, true); // permissive in local dev
+      if (process.env.NODE_ENV !== 'production') {
+        return callback(null, true);
+      }
+      return callback(new Error(`Origin ${origin} not allowed by CORS`));
     },
     credentials: true,
   })
@@ -60,8 +68,12 @@ app.use(
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
-// ─── Static uploads ───────────────────────────────────────────────────────────
+// ─── Static uploads & compiled storefront CSS ─────────────────────────────────
 app.use('/uploads', express.static(uploadsDir));
+const publicDir = path.resolve(__dirname, '../public');
+if (fs.existsSync(publicDir)) {
+  app.use(express.static(publicDir));
+}
 
 // ─── Request logging (dev) ────────────────────────────────────────────────────
 if (process.env.NODE_ENV !== 'production') {
@@ -104,8 +116,6 @@ app.use('/api/domains', domainRoutes);
 app.use('/api/ai', aiRoutes);
 app.use('/api/store', storeRoutes);
 app.use('/api/pricing', pricingRoutes);
-// Legacy routes (kept during frontend migration)
-app.use('/api/projects', projectRoutes);
 
 // ─── 404 ──────────────────────────────────────────────────────────────────────
 app.use((req: Request, res: Response) => {
@@ -119,14 +129,16 @@ app.use((req: Request, res: Response) => {
 app.use(errorHandler);
 
 // ─── Start ────────────────────────────────────────────────────────────────────
-app.listen(PORT, () => {
-  console.log(`
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
+    console.log(`
 ╔═══════════════════════════════════════════════════════════════╗
 ║   🌿 Verdant Website Builder API                              ║
 ║   Port  : ${PORT}                                                ║
 ║   Health: http://localhost:${PORT}/api/health                    ║
 ╚═══════════════════════════════════════════════════════════════╝
   `);
-});
+  });
+}
 
 export default app;

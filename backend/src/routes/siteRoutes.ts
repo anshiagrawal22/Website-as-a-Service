@@ -3,6 +3,8 @@ import {
   getSites,
   getSiteById,
   createSite,
+  updateSite,
+  updateSiteBusinessInfo,
   getSiteConfig,
   saveSiteConfig,
   publishSite,
@@ -28,6 +30,8 @@ router.get('/backend-status', getBackendDeploymentStatus);
 router.get('/', getSites);
 router.post('/', createSite);
 router.get('/:id', getSiteById);
+router.put('/:id', updateSite);
+router.patch('/:id/business-info', updateSiteBusinessInfo);
 router.delete('/:id', deleteSite);
 
 // Config (autosave + publish)

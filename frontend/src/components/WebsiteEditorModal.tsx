@@ -735,7 +735,12 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
                     onClick={async () => {
                       setIsGeneratingAi(true);
                       try {
-                        const copy = await api.generateAiContent(siteConfig.siteName, 'Fashion', 'headline');
+                        const activeCategory =
+                          project.category ||
+                          project.businessInfo?.category ||
+                          (siteConfig as any).category ||
+                          'Business';
+                        const copy = await api.generateAiContent(siteConfig.siteName, activeCategory, 'headline');
                         if (copy) updateSectionProps('hero', { headline: copy });
                       } catch (err) {
                         setEditorError(err instanceof Error ? err.message : 'Unable to generate copy.');
@@ -2364,9 +2369,13 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
                           <input type="radio" checked={checkoutForm.paymentMethod === 'COD'} onChange={() => setCheckoutForm({...checkoutForm, paymentMethod: 'COD'})} className="w-4 h-4" style={{ accentColor: primaryColor }} />
                           <div className="font-bold text-sm">Cash on Delivery</div>
                         </label>
-                        <label className="flex items-center gap-3 p-4 border border-[#DCE0F5] rounded-xl cursor-pointer opacity-50">
-                          <input type="radio" disabled className="w-4 h-4" />
-                          <div className="font-bold text-sm">Razorpay (Coming Soon)</div>
+                        <label className={`flex items-center gap-3 p-4 border rounded-xl cursor-pointer ${checkoutForm.paymentMethod === 'Razorpay' ? 'bg-opacity-5' : ''}`} style={{ borderColor: checkoutForm.paymentMethod === 'Razorpay' ? primaryColor : '#DCE0F5', backgroundColor: checkoutForm.paymentMethod === 'Razorpay' ? `${primaryColor}14` : 'transparent' }}>
+                          <input type="radio" checked={checkoutForm.paymentMethod === 'Razorpay'} onChange={() => setCheckoutForm({...checkoutForm, paymentMethod: 'Razorpay'})} className="w-4 h-4" style={{ accentColor: primaryColor }} />
+                          <div className="font-bold text-sm">Razorpay (Online Payment)</div>
+                        </label>
+                        <label className={`flex items-center gap-3 p-4 border rounded-xl cursor-pointer ${checkoutForm.paymentMethod === 'Stripe' ? 'bg-opacity-5' : ''}`} style={{ borderColor: checkoutForm.paymentMethod === 'Stripe' ? primaryColor : '#DCE0F5', backgroundColor: checkoutForm.paymentMethod === 'Stripe' ? `${primaryColor}14` : 'transparent' }}>
+                          <input type="radio" checked={checkoutForm.paymentMethod === 'Stripe'} onChange={() => setCheckoutForm({...checkoutForm, paymentMethod: 'Stripe'})} className="w-4 h-4" style={{ accentColor: primaryColor }} />
+                          <div className="font-bold text-sm">Card via Stripe</div>
                         </label>
                       </div>
                       

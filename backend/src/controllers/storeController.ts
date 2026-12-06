@@ -1,7 +1,21 @@
 import { Response, NextFunction, Request } from 'express';
+import crypto from 'crypto';
 import { prisma } from '../config/db.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import { AuthRequest } from '../middlewares/auth.js';
+import { encryptSecret, decryptSecret } from '../utils/crypto.js';
+import {
+  sendOrderConfirmationEmail,
+  sendOwnerNewOrderEmail,
+  sendOwnerNewInquiryEmail,
+} from '../services/emailService.js';
+import {
+  createRazorpayOrder,
+  verifyRazorpaySignature,
+  createStripePaymentIntent,
+  verifyStripePaymentIntent,
+} from '../services/paymentService.js';
+import { getUserPlanLimits } from '../services/planGuard.js';
 
 const ORDER_STATUSES = ['pending', 'paid', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'];
 const PAYMENT_STATUSES = ['pending', 'success', 'failed'];
@@ -28,14 +42,31 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
 
     const site = await prisma.site.findUnique({
       where: { slug },
-      include: { storeSettings: true }
+      include: { storeSettings: true, user: { select: { email: true } } },
     });
     if (!site) throw new AppError('Store not found', 404);
     if (site.status !== 'published') {
       throw new AppError('This store is not accepting orders yet. Publish the website first.', 400);
     }
 
-    const storeSettings = site.storeSettings || { taxRate: 0, shippingRate: 0, freeShippingMin: null };
+    const storeSettings = site.storeSettings;
+    const taxRate = storeSettings?.taxRate ?? 0;
+    const shippingRate = storeSettings?.shippingRate ?? 0;
+    const freeShippingMin = storeSettings?.freeShippingMin ?? null;
+    const currency = storeSettings?.currency ?? 'USD';
+    const chosenMethod = String(paymentMethod || 'COD');
+
+    if (chosenMethod === 'Razorpay') {
+      if (!storeSettings?.razorpayEnabled || !storeSettings.razorpayKeyId || !storeSettings.razorpayKeySecret) {
+        throw new AppError('Razorpay online payments are not configured for this store.', 400);
+      }
+    } else if (chosenMethod === 'Stripe') {
+      if (!storeSettings?.stripeEnabled || !storeSettings.stripeKeySecret) {
+        throw new AppError('Stripe online payments are not configured for this store.', 400);
+      }
+    } else if (chosenMethod !== 'COD') {
+      throw new AppError(`Unsupported payment method: ${chosenMethod}.`, 400);
+    }
 
     // Validate products and compute total securely
     let subtotal = 0;
@@ -62,18 +93,54 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
     }
 
     // Shipping logic
-    let shippingCost = storeSettings.shippingRate;
-    if (storeSettings.freeShippingMin && subtotal >= storeSettings.freeShippingMin) {
+    let shippingCost = shippingRate;
+    if (freeShippingMin && subtotal >= freeShippingMin) {
       shippingCost = 0;
     }
     if (shippingMethod === 'express') {
       shippingCost += 15.0; // Flat express rate
     }
 
-    const taxCost = subtotal * (storeSettings.taxRate / 100);
+    const taxCost = subtotal * (taxRate / 100);
     const total = subtotal + shippingCost + taxCost;
-    
-    const orderNumber = `ORD-${Math.random().toString(36).substr(2, 9).toUpperCase()}`;
+
+    const orderNumber = `ORD-${crypto.randomBytes(5).toString('hex').toUpperCase()}`;
+
+    let paymentIntentId: string | null = null;
+    let paymentConfig: Record<string, any> | undefined;
+
+    if (chosenMethod === 'Razorpay' && storeSettings?.razorpayKeyId && storeSettings?.razorpayKeySecret) {
+      const rzpOrder = await createRazorpayOrder({
+        keyId: storeSettings.razorpayKeyId,
+        keySecret: decryptSecret(storeSettings.razorpayKeySecret),
+        amount: total,
+        currency,
+        receipt: orderNumber,
+      });
+      paymentIntentId = rzpOrder.id;
+      paymentConfig = {
+        provider: 'Razorpay',
+        keyId: storeSettings.razorpayKeyId,
+        orderId: rzpOrder.id,
+        amount: rzpOrder.amount,
+        currency: rzpOrder.currency,
+      };
+    } else if (chosenMethod === 'Stripe' && storeSettings?.stripeKeySecret) {
+      const intent = await createStripePaymentIntent({
+        secretKey: decryptSecret(storeSettings.stripeKeySecret),
+        amount: total,
+        currency,
+        receiptEmail: String(customer.email).trim().toLowerCase(),
+        orderNumber,
+      });
+      paymentIntentId = intent.id;
+      paymentConfig = {
+        provider: 'Stripe',
+        publishableKey: storeSettings.stripeKeyId,
+        clientSecret: intent.client_secret,
+        paymentIntentId: intent.id,
+      };
+    }
 
     // Create the order and deduct stock together, so a failure never leaves them out of sync
     const order = await prisma.$transaction(async (tx) => {
@@ -89,8 +156,9 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
           siteId: site.id,
           orderNumber,
           status: 'pending',
-          paymentMethod: paymentMethod || 'COD',
+          paymentMethod: chosenMethod,
           paymentStatus: 'pending',
+          paymentIntentId,
           subtotal,
           shipping: shippingCost,
           tax: taxCost,
@@ -105,7 +173,12 @@ export async function createCheckout(req: Request, res: Response, next: NextFunc
       });
     });
 
-    res.status(201).json({ success: true, order, orderNumber });
+    sendOrderConfirmationEmail(order.contactEmail, site.name, orderNumber, total).catch(() => {});
+    if (site.user?.email) {
+      sendOwnerNewOrderEmail(site.user.email, site.name, orderNumber, order.contactEmail, total).catch(() => {});
+    }
+
+    res.status(201).json({ success: true, order, orderNumber, ...(paymentConfig ? { paymentConfig } : {}) });
   } catch (err) {
     next(err);
   }
@@ -178,7 +251,10 @@ export async function createInquiry(req: Request, res: Response, next: NextFunct
       throw new AppError('Please provide a valid email address.', 400);
     }
 
-    const site = await prisma.site.findUnique({ where: { slug } });
+    const site = await prisma.site.findUnique({
+      where: { slug },
+      include: { user: { select: { email: true } } },
+    });
     if (!site || site.status !== 'published') throw new AppError('Store not found', 404);
 
     const inquiry = await prisma.inquiry.create({
@@ -193,6 +269,17 @@ export async function createInquiry(req: Request, res: Response, next: NextFunct
         status: 'new',
       },
     });
+
+    if (site.user?.email) {
+      sendOwnerNewInquiryEmail(
+        site.user.email,
+        site.name,
+        inquiry.name,
+        inquiry.email,
+        inquiry.subject,
+        inquiry.message
+      ).catch(() => {});
+    }
 
     res.status(201).json({
       success: true,
@@ -248,6 +335,188 @@ export async function updateInquiryStatus(req: AuthRequest, res: Response, next:
     res.status(200).json({
       success: true,
       inquiry: updated,
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function verifyPayment(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { slug } = req.params;
+    const { orderNumber, razorpayPaymentId, razorpaySignature, stripePaymentIntentId } = req.body;
+
+    if (!orderNumber) throw new AppError('Order number is required.', 400);
+
+    const site = await prisma.site.findUnique({
+      where: { slug },
+      include: { storeSettings: true },
+    });
+    if (!site) throw new AppError('Store not found.', 404);
+
+    const order = await prisma.order.findFirst({
+      where: { orderNumber, siteId: site.id },
+    });
+    if (!order) throw new AppError('Order not found.', 404);
+
+    let verified = false;
+    if (order.paymentMethod === 'Razorpay') {
+      if (!site.storeSettings?.razorpayKeySecret || !order.paymentIntentId || !razorpayPaymentId || !razorpaySignature) {
+        throw new AppError('Missing Razorpay verification details.', 400);
+      }
+      verified = verifyRazorpaySignature({
+        orderId: order.paymentIntentId,
+        paymentId: String(razorpayPaymentId),
+        signature: String(razorpaySignature),
+        keySecret: decryptSecret(site.storeSettings.razorpayKeySecret),
+      });
+    } else if (order.paymentMethod === 'Stripe') {
+      const intentId = String(stripePaymentIntentId || order.paymentIntentId || '');
+      if (!site.storeSettings?.stripeKeySecret || !intentId) {
+        throw new AppError('Missing Stripe verification details.', 400);
+      }
+      verified = await verifyStripePaymentIntent(
+        decryptSecret(site.storeSettings.stripeKeySecret),
+        intentId
+      );
+    } else {
+      throw new AppError('Payment verification is only required for online payments.', 400);
+    }
+
+    if (!verified) {
+      await prisma.order.update({
+        where: { id: order.id },
+        data: { paymentStatus: 'failed' },
+      });
+      throw new AppError('Payment signature or status could not be verified.', 400);
+    }
+
+    const updated = await prisma.order.update({
+      where: { id: order.id },
+      data: { paymentStatus: 'success', status: 'paid' },
+      include: { items: true },
+    });
+
+    res.json({ success: true, order: updated });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function getStoreSettings(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) throw new AppError('Authentication required.', 401);
+    const { slug } = req.params;
+    const site = await prisma.site.findFirst({
+      where: { slug, userId: req.user.id },
+      include: { storeSettings: true },
+    });
+    if (!site) throw new AppError('Store not found.', 404);
+
+    const s = site.storeSettings;
+    res.json({
+      success: true,
+      settings: s
+        ? {
+            currency: s.currency,
+            shippingRate: s.shippingRate,
+            freeShippingMin: s.freeShippingMin,
+            taxRate: s.taxRate,
+            codEnabled: s.codEnabled,
+            razorpayEnabled: s.razorpayEnabled,
+            razorpayKeyId: s.razorpayKeyId,
+            hasRazorpaySecret: Boolean(s.razorpayKeySecret),
+            stripeEnabled: s.stripeEnabled,
+            stripeKeyId: s.stripeKeyId,
+            hasStripeSecret: Boolean(s.stripeKeySecret),
+          }
+        : {
+            currency: 'USD',
+            shippingRate: 0,
+            freeShippingMin: null,
+            taxRate: 0,
+            codEnabled: true,
+            razorpayEnabled: false,
+            razorpayKeyId: null,
+            hasRazorpaySecret: false,
+            stripeEnabled: false,
+            stripeKeyId: null,
+            hasStripeSecret: false,
+          },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function updateStoreSettings(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    if (!req.user) throw new AppError('Authentication required.', 401);
+    const { slug } = req.params;
+    const site = await prisma.site.findFirst({
+      where: { slug, userId: req.user.id },
+    });
+    if (!site) throw new AppError('Store not found.', 404);
+
+    const {
+      currency,
+      shippingRate,
+      freeShippingMin,
+      taxRate,
+      codEnabled,
+      razorpayEnabled,
+      razorpayKeyId,
+      razorpayKeySecret,
+      stripeEnabled,
+      stripeKeyId,
+      stripeKeySecret,
+    } = req.body;
+
+    if (razorpayEnabled || stripeEnabled) {
+      const limits = await getUserPlanLimits(req.user.id);
+      if (!limits.allowOnlinePayments) {
+        throw new AppError(
+          `Online payments require Studio Pro or higher (current plan: ${limits.planName}).`,
+          403
+        );
+      }
+    }
+
+    const data: Record<string, any> = {
+      ...(currency !== undefined ? { currency: String(currency) } : {}),
+      ...(shippingRate !== undefined ? { shippingRate: Number(shippingRate) } : {}),
+      ...(freeShippingMin !== undefined ? { freeShippingMin: freeShippingMin === null ? null : Number(freeShippingMin) } : {}),
+      ...(taxRate !== undefined ? { taxRate: Number(taxRate) } : {}),
+      ...(codEnabled !== undefined ? { codEnabled: Boolean(codEnabled) } : {}),
+      ...(razorpayEnabled !== undefined ? { razorpayEnabled: Boolean(razorpayEnabled) } : {}),
+      ...(razorpayKeyId !== undefined ? { razorpayKeyId: razorpayKeyId || null } : {}),
+      ...(razorpayKeySecret ? { razorpayKeySecret: encryptSecret(String(razorpayKeySecret)) } : {}),
+      ...(stripeEnabled !== undefined ? { stripeEnabled: Boolean(stripeEnabled) } : {}),
+      ...(stripeKeyId !== undefined ? { stripeKeyId: stripeKeyId || null } : {}),
+      ...(stripeKeySecret ? { stripeKeySecret: encryptSecret(String(stripeKeySecret)) } : {}),
+    };
+
+    const saved = await prisma.storeSettings.upsert({
+      where: { siteId: site.id },
+      create: { siteId: site.id, ...data },
+      update: data,
+    });
+
+    res.json({
+      success: true,
+      settings: {
+        currency: saved.currency,
+        shippingRate: saved.shippingRate,
+        freeShippingMin: saved.freeShippingMin,
+        taxRate: saved.taxRate,
+        codEnabled: saved.codEnabled,
+        razorpayEnabled: saved.razorpayEnabled,
+        razorpayKeyId: saved.razorpayKeyId,
+        hasRazorpaySecret: Boolean(saved.razorpayKeySecret),
+        stripeEnabled: saved.stripeEnabled,
+        stripeKeyId: saved.stripeKeyId,
+        hasStripeSecret: Boolean(saved.stripeKeySecret),
+      },
     });
   } catch (err) {
     next(err);
