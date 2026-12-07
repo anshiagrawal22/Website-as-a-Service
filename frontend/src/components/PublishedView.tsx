@@ -107,6 +107,17 @@ export const PublishedView: React.FC<PublishedViewProps> = ({
                   )}
                   
                   <div className="flex items-center gap-2">
+                    {liveUrl && (
+                      <a
+                        href={`${liveUrl.replace(/\/+$/, '')}/admin`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#AF4418]/30 bg-[#FCEEE8] px-3 py-1.5 text-xs font-semibold text-[#AF4418] hover:bg-[#AF4418] hover:text-white transition-colors"
+                        title="Open this store's dedicated admin portal"
+                      >
+                        <span>Open Store Admin</span>
+                      </a>
+                    )}
                     <button
                       onClick={() => onEdit(site)}
                       className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE0F5] bg-[#FFFFFF] px-3.5 py-1.5 text-xs font-semibold text-[#1E1C24] hover:bg-[#F2F3FB] hover:text-[#AF4418] transition-colors"

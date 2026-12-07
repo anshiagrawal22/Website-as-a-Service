@@ -1288,13 +1288,28 @@ export function renderStorefrontHtml(
   <script>
     const SITE_SLUG = "${slug}";
     const API_BASE = ${JSON.stringify(cleanApiBase)};
-    const PRODUCTS = ${JSON.stringify(products.map(p => ({
+    let PRODUCTS = ${JSON.stringify(products.map(p => ({
       id: p.id,
       name: p.name,
       price: p.discountPrice ?? p.price,
       stockQty: p.stockQty || 0,
       image: getProductImage(p)
     })))};
+
+    fetch(API_BASE + '/api/store/' + encodeURIComponent(SITE_SLUG) + '/catalog')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && Array.isArray(d.products)) {
+          PRODUCTS = d.products.map((p) => ({
+            id: p.id,
+            name: p.name,
+            price: p.discountPrice ?? p.price,
+            stockQty: p.stockQty || 0,
+            image: (p.images && p.images[0] && (p.images[0].url || p.images[0])) || '',
+          }));
+        }
+      })
+      .catch(() => {});
     
     let cart = [];
 

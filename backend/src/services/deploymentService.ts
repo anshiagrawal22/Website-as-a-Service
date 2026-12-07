@@ -71,10 +71,10 @@ export async function deploySiteToVercel(params: {
   slug: string;
   siteName: string;
   html: string;
+  adminHtml?: string;
 }): Promise<SiteDeploymentInfo | undefined> {
   // Publish locally only (no Vercel upload). Used by the automated tests and for offline work.
   if (process.env.SKIP_VERCEL_DEPLOY === 'true') return undefined;
-
   const token = (process.env.VERCEL_TOKEN || '').trim();
   if (!token) {
     throw new AppError(
@@ -97,19 +97,29 @@ export async function deploySiteToVercel(params: {
     files.push({ file: 'storefront.css', data: fs.readFileSync(STOREFRONT_CSS_FILE, 'utf8') });
   }
 
+  if (params.adminHtml) {
+    files.push({ file: 'admin.html', data: params.adminHtml });
+  }
+
+  const rewrites: Array<{ source: string; destination: string }> = [];
   if (backendUrl) {
+    rewrites.push(
+      { source: '/api/(.*)', destination: `${backendUrl}/api/$1` },
+      { source: '/uploads/(.*)', destination: `${backendUrl}/uploads/$1` },
+      { source: '/storefront.css', destination: `${backendUrl}/storefront.css` }
+    );
+  }
+  if (params.adminHtml) {
+    rewrites.push(
+      { source: '/admin', destination: '/admin.html' },
+      { source: '/admin/(.*)', destination: '/admin.html' }
+    );
+  }
+
+  if (rewrites.length > 0) {
     files.push({
       file: 'vercel.json',
-      data: JSON.stringify(
-        {
-          rewrites: [
-            { source: '/api/(.*)', destination: `${backendUrl}/api/$1` },
-            { source: '/uploads/(.*)', destination: `${backendUrl}/uploads/$1` },
-          ],
-        },
-        null,
-        2
-      ),
+      data: JSON.stringify({ rewrites }, null, 2),
     });
   }
 

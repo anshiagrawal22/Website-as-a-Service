@@ -4,6 +4,7 @@ import { AuthRequest } from '../middlewares/auth.js';
 import { AppError } from '../middlewares/errorHandler.js';
 import type { SiteConfig } from '../utils/siteConfig.js';
 import { renderStorefrontHtml } from '../utils/storefrontRenderer.js';
+import { renderStoreAdminHtml } from '../utils/storeAdminRenderer.js';
 import { deploySiteToVercel, getPublicBackendUrl, getRenderServiceStatus } from '../services/deploymentService.js';
 import { assertCanCreateSite } from '../services/planGuard.js';
 import { isEmptyJson, readJson, toJson, toNumber } from '../utils/json.js';
@@ -460,10 +461,12 @@ export async function publishSite(req: AuthRequest, res: Response, next: NextFun
     }));
 
     const html = renderStorefrontHtml(site.name, site.slug, mergedConfig, formattedProducts, getPublicBackendUrl());
+    const adminHtml = renderStoreAdminHtml(site.name, site.slug, mergedConfig.logoUrl || '', getPublicBackendUrl());
     const deployment = await deploySiteToVercel({
       slug: site.slug,
       siteName: site.name,
       html,
+      adminHtml,
     });
 
     const publishedWithDeployment: SiteConfig = {
@@ -687,4 +690,25 @@ export async function getPublicSite(req: AuthRequest, res: Response, next: NextF
 
     res.json({ success: true, config, products, slug: site.slug, name: site.name });
   } catch (err) { next(err); }
+}
+
+export async function getPublicSiteAdmin(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const { slug } = req.params;
+    const site = await prisma.site.findUnique({
+      where: { slug },
+      select: { name: true, slug: true, status: true, publishedConfig: true, draftConfig: true },
+    });
+    if (!site || site.status !== 'published') {
+      throw new AppError('Store admin is unavailable for unpublished or missing sites.', 404);
+    }
+    const config = site.publishedConfig !== '{}'
+      ? parseSiteConfig(site.publishedConfig)
+      : parseSiteConfig(site.draftConfig);
+
+    const html = renderStoreAdminHtml(site.name, site.slug, config.logoUrl || '', getPublicBackendUrl());
+    res.send(html);
+  } catch (err) {
+    next(err);
+  }
 }

@@ -7,6 +7,7 @@ import { renderStorefrontHtml, renderSocialLinks } from '../src/utils/storefront
 import { FASHION_CONFIG } from '../src/utils/templateDefaults.js';
 import type { SiteConfig } from '../src/utils/siteConfig.js';
 import app from '../src/server.js';
+import { prisma } from '../src/config/db.js';
 
 describe('AES-256-GCM Secret Encryption', () => {
   it('encrypts and decrypts payment gateway secrets round-trip', () => {
@@ -92,6 +93,18 @@ describe('Express API Integration', () => {
     const res = await request(app).get('/api/health');
     expect(res.status).toBe(200);
     expect(res.body.status).toBe('ok');
+  });
+
+  it('GET /api/ready returns 200 when database is reachable and 503 when unavailable', async () => {
+    vi.spyOn(prisma, '$queryRaw').mockResolvedValueOnce([{ '?column?': 1 }] as any);
+    const okRes = await request(app).get('/api/ready');
+    expect(okRes.status).toBe(200);
+    expect(okRes.body.status).toBe('ready');
+
+    vi.spyOn(prisma, '$queryRaw').mockRejectedValueOnce(new Error('Connection refused'));
+    const failRes = await request(app).get('/api/ready');
+    expect(failRes.status).toBe(503);
+    expect(failRes.body.status).toBe('not_ready');
   });
 
   it('GET /api/unknown-route returns 404 JSON', async () => {

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'url';
 
 import authRoutes from './routes/authRoutes.js';
 import siteRoutes from './routes/siteRoutes.js';
-import { getPublicSite } from './controllers/siteController.js';
+import { getPublicSite, getPublicSiteAdmin } from './controllers/siteController.js';
 import uploadRoutes from './routes/uploadRoutes.js';
 import productRoutes from './routes/productRoutes.js';
 import assetRoutes from './routes/assetRoutes.js';
@@ -85,7 +85,7 @@ if (process.env.NODE_ENV !== 'production') {
   });
 }
 
-// ─── Health ───────────────────────────────────────────────────────────────────
+// ─── Health & Readiness ───────────────────────────────────────────────────────
 app.get('/api/health', (_req: Request, res: Response) => {
   res.status(200).json({
     status: 'ok',
@@ -93,6 +93,23 @@ app.get('/api/health', (_req: Request, res: Response) => {
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
   });
+});
+
+app.get('/api/ready', async (_req: Request, res: Response) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({
+      status: 'ready',
+      database: 'connected',
+      timestamp: new Date().toISOString(),
+    });
+  } catch {
+    res.status(503).json({
+      status: 'not_ready',
+      database: 'unavailable',
+      timestamp: new Date().toISOString(),
+    });
+  }
 });
 
 // ─── Path Normalization (/api/api/ -> /api/) ──────────────────────────────────
@@ -104,6 +121,8 @@ app.use((req, _res, next) => {
 });
 
 // ─── Direct Storefront Routes ─────────────────────────────────────────────
+app.get('/s/:slug/admin', getPublicSiteAdmin);
+app.get('/s/:slug/admin/*splat', getPublicSiteAdmin);
 app.get('/s/:slug', getPublicSite);
 app.get('/site/:slug', getPublicSite);
 
@@ -137,7 +156,7 @@ if (process.env.NODE_ENV !== 'test') {
     .then((added) => { if (added > 0) console.log(`Added ${added} missing template(s).`); })
     .catch((err) => console.error('Could not check templates:', err));
 
-  app.listen(PORT, () => {
+  const server = app.listen(Number(PORT), '0.0.0.0', () => {
     console.log(`
 ╔═══════════════════════════════════════════════════════════════╗
 ║   Nexsite API                                                   ║
@@ -146,6 +165,18 @@ if (process.env.NODE_ENV !== 'test') {
 ╚═══════════════════════════════════════════════════════════════╝
   `);
   });
+
+  const shutdown = (signal: string) => {
+    console.log(`Received ${signal}. Closing HTTP server and database pool...`);
+    server.close(async () => {
+      await prisma.$disconnect().catch(() => {});
+      process.exit(0);
+    });
+    setTimeout(() => process.exit(1), 10000).unref();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
 }
 
 export default app;

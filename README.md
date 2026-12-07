@@ -168,3 +168,10 @@ Backend settings live in `backend/.env` (template: [`backend/.env.example`](./ba
 - `/manageinfo`: business details
 - `/pricing`: plans
 - `/s/:slug`: a published storefront
+
+
+## CI/CD & Production Deployment
+
+Automated validation, security scanning, and production deployments to **Render** (Backend), **Vercel** (Frontend), and **Neon PostgreSQL** are configured in [.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml).
+
+See [DEPLOYMENT.md](DEPLOYMENT.md) for full setup instructions, required GitHub Secrets, environment variables, group branching rules, and rollback procedures.
