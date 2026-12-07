@@ -163,10 +163,23 @@ function simplifyProductForDisplay(product: Product): Product {
   };
 }
 
+// Older or partly saved drafts can be missing lists and blocks the editor reads.
+function withConfigDefaults(config: SiteConfig): SiteConfig {
+  return {
+    ...config,
+    theme: { ...DEFAULT_THEME, ...(config.theme || {}) },
+    navLinks: Array.isArray(config.navLinks) ? config.navLinks : [],
+    sections: Array.isArray(config.sections) ? config.sections : [],
+    footer: { text: '', links: [], ...(config.footer || {}) },
+    contact: { email: '', phone: '', address: '', hours: '', ...(config.contact || {}) },
+    socials: config.socials || {},
+  };
+}
+
 function simplifySiteConfigForDisplay(config: SiteConfig): SiteConfig {
   const mappedName = SIMPLIFIED_SITE_NAMES[config.siteName] || config.siteName;
   return {
-    ...config,
+    ...withConfigDefaults(config),
     siteName: mappedName,
   };
 }
@@ -190,7 +203,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
 
   // Core SiteConfig state
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(() => {
-    if ((project as any).draftConfig) return (project as any).draftConfig;
+    if ((project as any).draftConfig) return withConfigDefaults((project as any).draftConfig);
     return {
       siteName: project.name,
       logoUrl: project.businessInfo?.logoUrl,
@@ -379,12 +392,12 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
   }, [siteId]);
 
   // Helpers to mutate section props in SiteConfig
-  const getSection = (type: string) => siteConfig.sections.find((s) => s.type === type);
+  const getSection = (type: string) => (siteConfig.sections || []).find((s) => s.type === type);
 
   const updateSectionProps = (type: string, newProps: any) => {
     setSiteConfig((prev) => ({
       ...prev,
-      sections: prev.sections.map((s) => {
+      sections: (prev.sections || []).map((s) => {
         if (s.type === type) {
           return { ...s, props: { ...s.props, ...newProps } };
         }
@@ -396,7 +409,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
   const toggleSectionVisibility = (idOrType: string, visible: boolean) => {
     setSiteConfig((prev) => ({
       ...prev,
-      sections: prev.sections.map((s) => (s.id === idOrType || s.type === idOrType ? { ...s, visible } : s)),
+      sections: (prev.sections || []).map((s) => (s.id === idOrType || s.type === idOrType ? { ...s, visible } : s)),
     }));
   };
 
@@ -446,7 +459,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
       await api.saveSiteConfig(siteId, { ...siteConfig, setupSteps });
       await api.applyTemplate(siteId, tplId);
       const [updated, v] = await Promise.all([api.getSiteConfig(siteId), api.getVersions(siteId)]);
-      if (updated?.draftConfig) setSiteConfig(updated.draftConfig);
+      if (updated?.draftConfig) setSiteConfig(withConfigDefaults(updated.draftConfig));
       setVersions(v);
       setActiveTemplate(tplId);
     } catch (err) {
@@ -628,7 +641,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
     try {
       const restored = await api.restoreVersion(siteId, versionId);
       if (restored?.draftConfig) {
-        setSiteConfig(restored.draftConfig);
+        setSiteConfig(withConfigDefaults(restored.draftConfig));
         alert('Version snapshot successfully restored!');
       }
     } catch (err) {
@@ -1803,7 +1816,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
               {/* Desktop Nav Links */}
               {device !== 'mobile' ? (
                 <div className="hidden sm:flex items-center gap-6 text-xs font-sans font-medium text-[#646074]">
-                  {siteConfig.navLinks.map((link) => (
+                  {(siteConfig.navLinks || []).map((link) => (
                     <a
                       key={link.id}
                       href={link.href}
@@ -1847,7 +1860,7 @@ export const WebsiteEditorModal: React.FC<WebsiteEditorModalProps> = ({
             {/* Mobile Dropdown Menu if toggled */}
             {device === 'mobile' && mobileMenuOpen && (
               <div className="bg-[#FAFBFD] border-b border-[#DCE0F5] px-6 py-3 space-y-2 text-xs font-sans">
-                {siteConfig.navLinks.map((link) => (
+                {(siteConfig.navLinks || []).map((link) => (
                   <a
                     key={link.id}
                     href={link.href}

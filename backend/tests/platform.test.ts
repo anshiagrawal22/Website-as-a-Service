@@ -4,7 +4,7 @@ import crypto from 'crypto';
 import { encryptSecret, decryptSecret } from '../src/utils/crypto.js';
 import { verifyRazorpaySignature } from '../src/services/paymentService.js';
 import { renderStorefrontHtml, renderSocialLinks } from '../src/utils/storefrontRenderer.js';
-import { FASHION_CONFIG } from '../src/utils/templateDefaults.js';
+import { FASHION_CONFIG, BAKERY_CONFIG, completeSiteConfig } from '../src/utils/templateDefaults.js';
 import type { SiteConfig } from '../src/utils/siteConfig.js';
 import app from '../src/server.js';
 import { prisma } from '../src/config/db.js';
@@ -84,6 +84,21 @@ describe('Storefront HTML Renderer', () => {
   });
 });
 
+describe('Starting site config', () => {
+  it('gives a site saved without sections the default layout for its category', () => {
+    const config = completeSiteConfig({ siteName: 'Crumb' } as SiteConfig, 'Artisanal Cafe & Bakery');
+    expect(config.siteName).toBe('Crumb');
+    expect(config.sections.map((s) => s.type)).toEqual(BAKERY_CONFIG.sections.map((s) => s.type));
+    expect(Array.isArray(config.navLinks)).toBe(true);
+    expect(config.theme.primaryColor).toBeTruthy();
+  });
+
+  it('leaves a config that already has sections unchanged', () => {
+    const config = { ...FASHION_CONFIG, sections: [] } as SiteConfig;
+    expect(completeSiteConfig(config, 'Fashion')).toBe(config);
+  });
+});
+
 describe('Express API Integration', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -105,6 +120,12 @@ describe('Express API Integration', () => {
     const failRes = await request(app).get('/api/ready');
     expect(failRes.status).toBe(503);
     expect(failRes.body.status).toBe('not_ready');
+  });
+
+  it('lets published storefronts on other domains load the storefront stylesheet', async () => {
+    const res = await request(app).get('/storefront.css');
+    expect(res.status).toBe(200);
+    expect(res.headers['cross-origin-resource-policy']).toBe('cross-origin');
   });
 
   it('GET /api/unknown-route returns 404 JSON', async () => {

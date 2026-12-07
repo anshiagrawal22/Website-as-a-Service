@@ -1156,3 +1156,36 @@ export const TEMPLATE_CONFIGS: Record<string, SiteConfig> = {
   'prism-photography': PHOTOGRAPHY_CONFIG,
 };
 
+
+// ─── Starting config for sites created without a template ───────────────────
+const CATEGORY_CONFIGS: [RegExp, SiteConfig][] = [
+  [/bakery|cafe|food/i, BAKERY_CONFIG],
+  [/ceramic|craft/i, CERAMICS_CONFIG],
+  [/architect|interior/i, INTERIOR_CONFIG],
+  [/photo/i, PHOTOGRAPHY_CONFIG],
+  [/portfolio|design studio/i, PORTFOLIO_CONFIG],
+  [/wine|vineyard/i, WINERY_CONFIG],
+];
+
+/** A fresh copy of the built-in config that best fits a business category. */
+export function defaultConfigForCategory(category?: string | null): SiteConfig {
+  const match = category ? CATEGORY_CONFIGS.find(([pattern]) => pattern.test(category)) : undefined;
+  return structuredClone(match ? match[1] : FASHION_CONFIG);
+}
+
+/**
+ * Sites saved without page sections (for example ones created before a
+ * template was chosen) get the default layout for their category, so the
+ * editor and storefront always have sections, navigation and a theme to show.
+ */
+export function completeSiteConfig(config: SiteConfig, category?: string | null): SiteConfig {
+  if (Array.isArray(config.sections)) return config;
+  const base = defaultConfigForCategory(category || (config as any).category);
+  return {
+    ...base,
+    ...config,
+    theme: { ...base.theme, ...(config.theme || {}) },
+    navLinks: Array.isArray(config.navLinks) ? config.navLinks : base.navLinks,
+    sections: base.sections,
+  };
+}

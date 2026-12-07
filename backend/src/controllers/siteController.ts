@@ -8,6 +8,7 @@ import { renderStoreAdminHtml } from '../utils/storeAdminRenderer.js';
 import { deploySiteToVercel, getPublicBackendUrl, getRenderServiceStatus } from '../services/deploymentService.js';
 import { assertCanCreateSite } from '../services/planGuard.js';
 import { isEmptyJson, readJson, toJson, toNumber } from '../utils/json.js';
+import { completeSiteConfig, defaultConfigForCategory } from '../utils/templateDefaults.js';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -27,7 +28,7 @@ function parseJsonArray(value: unknown): any[] {
 }
 
 function formatSite(site: any, includeConfig = true) {
-  const draft = parseSiteConfig(site.draftConfig);
+  const draft = completeSiteConfig(parseSiteConfig(site.draftConfig), site.category);
   const published = !isEmptyJson(site.publishedConfig)
     ? parseSiteConfig(site.publishedConfig)
     : null;
@@ -176,8 +177,9 @@ export async function createSite(req: AuthRequest, res: Response, next: NextFunc
     } else if (tpl) {
       startConfig = parseSiteConfig(tpl.defaultConfig);
     } else {
-      startConfig = {} as SiteConfig;
+      startConfig = defaultConfigForCategory(category);
     }
+    startConfig = completeSiteConfig(startConfig, category || tpl?.category);
 
     // Always stamp the correct site name & category
     startConfig.siteName = name.trim();
@@ -231,7 +233,7 @@ export async function updateSite(req: AuthRequest, res: Response, next: NextFunc
     });
     if (!site) throw new AppError('Site not found.', 404);
 
-    const draft = parseSiteConfig(site.draftConfig);
+    const draft = completeSiteConfig(parseSiteConfig(site.draftConfig), site.category);
 
     if (body.name) {
       site.name = body.name;
@@ -293,7 +295,7 @@ export async function updateSiteBusinessInfo(req: AuthRequest, res: Response, ne
     });
     if (!site) throw new AppError('Site not found.', 404);
 
-    const draft = parseSiteConfig(site.draftConfig);
+    const draft = completeSiteConfig(parseSiteConfig(site.draftConfig), site.category);
 
     if (updatedName) {
       site.name = updatedName;
@@ -368,7 +370,7 @@ export async function getSiteConfig(req: AuthRequest, res: Response, next: NextF
       siteId: site.id,
       slug: site.slug,
       status: site.status,
-      draftConfig: parseSiteConfig(site.draftConfig),
+      draftConfig: completeSiteConfig(parseSiteConfig(site.draftConfig), site.category),
       publishedConfig: !isEmptyJson(site.publishedConfig) ? parseSiteConfig(site.publishedConfig) : null,
     });
   } catch (err) { next(err); }
@@ -443,7 +445,7 @@ export async function publishSite(req: AuthRequest, res: Response, next: NextFun
     });
     if (!site) throw new AppError('Site not found.', 404);
 
-    const draftObj = parseSiteConfig(site.draftConfig);
+    const draftObj = completeSiteConfig(parseSiteConfig(site.draftConfig), site.category);
     const prevPublishedObj = !isEmptyJson(site.publishedConfig)
       ? parseSiteConfig(site.publishedConfig)
       : ({} as Partial<SiteConfig>);

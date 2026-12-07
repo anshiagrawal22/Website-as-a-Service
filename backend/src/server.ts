@@ -34,7 +34,12 @@ const ALLOWED_ORIGINS = (process.env.CORS_ORIGIN || 'http://localhost:5173,http:
   .filter(Boolean);
 
 app.set('trust proxy', 1);
-app.use(helmet({ contentSecurityPolicy: false }));
+app.use(helmet({
+  contentSecurityPolicy: false,
+  // Published storefronts live on their own Vercel domains and load
+  // /storefront.css and uploaded images from this server.
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
+}));
 
 // ─── Ensure uploads directory exists ─────────────────────────────────────────
 const uploadsDir = process.env.UPLOADS_DIR
